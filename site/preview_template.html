@@ -156,6 +156,8 @@ function setHash(){history.replaceState(null,"","#"+new URLSearchParams({p:S.tab
 function go(ch){Object.assign(S,ch); setHash(); render()}
 /* click = just that period; Ctrl (or Cmd) + click = add or remove it from the selection */
 function pick(k,e){
+  if(e&&e.shiftKey&&S.sel.length){const P=periods(S.gran), i=P.findIndex(p=>p.k===S.sel.at(-1)), j=P.findIndex(p=>p.k===k);
+    return go({sel:P.slice(Math.min(i,j),Math.max(i,j)+1).map(p=>p.k)})}
   if(e&&(e.ctrlKey||e.metaKey)){const s=S.sel.includes(k)?S.sel.filter(z=>z!==k):[...S.sel,k]; if(s.length) go({sel:s})}
   else go({sel:[k]});
 }
@@ -182,7 +184,7 @@ function render(){
   $("gran").replaceChildren(...[["day","Day"],["week","Week"],["month","Month"],["quarter","Quarter"]].map(([k,l])=>B(l,S.gran===k,()=>go({gran:k,sel:null}))));
   $("prow").replaceChildren(...P.map(p=>B(p.lab,S.sel.includes(p.k),e=>pick(p.k,e))));
   const lastSel=$("prow").querySelector("[aria-pressed=true]:last-of-type"); $("prow").scrollLeft=$("prow").scrollWidth;
-  $("hint").innerHTML=`${sel.length===1?sel[0].long:sel.length+" periods selected"} · hold <kbd>Ctrl</kbd> and click to select more than one`;
+  $("hint").innerHTML=`${sel.length===1?sel[0].long:sel.length+" periods selected"} · <kbd>Ctrl</kbd>+click to add a period · <kbd>Shift</kbd>+click to select a range`;
 
   const Z=ex=>({seg:ex.segs.map(()=>0),act:[0,0,0,0,0],tot:0,days:0});
   const sum=(ex,old)=>sel.reduce((a,p)=>add(a,fig(ex,p,old)),Z(ex));
@@ -235,7 +237,7 @@ function render(){
 
 /* ---- charts: each measure in its own chart; every period in the row, selected ones solid ---- */
 function charts(P){
-  const ps=P.slice(-30), isM=S.tab==="market", ex=EX[S.tab];
+  const ps=P.filter(p=>S.sel.includes(p.k)), isM=S.tab==="market", ex=EX[S.tab];
   const pair=(fn)=>isM?[["NSE","var(--nse)",p=>fn(fig(EX.nse,p))],["BSE","var(--bse)",p=>fn(fig(EX.bse,p))]]:[[ex.name,`var(--${S.tab})`,p=>fn(fig(ex,p))]];
   const defs=[
     ["Options premium ADTO","₹ crore a day",pair(x=>ad(x,3)),f0],
@@ -253,9 +255,9 @@ function draw(el,ps,ser,fmt,line){
   let s=`<svg width="${W}" height="${H}">`;
   for(let i=0;i<=3;i++){const v=mn+(mx-mn)*i/3; s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#1a1f29"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`}
   ps.forEach((p,i)=>{const on=S.sel.includes(p.k);
-    if(on) s+=`<rect x="${L+i*cw}" y="${T}" width="${cw}" height="${H-T-Bt}" fill="rgba(71,132,225,.10)"/>`;
-    if(!line){const bw=cw*.72/ser.length; ser.forEach(([,c],k)=>{const v=vals[i][k]; if(v==null||!isFinite(v)) return; s+=`<rect x="${L+i*cw+cw*.14+k*bw}" y="${y(v)}" width="${Math.max(bw-1,1)}" height="${y(mn)-y(v)}" fill="${c}" opacity="${on?1:.45}"/>`})}
-    const step=Math.ceil(ps.length/6); if((ps.length-1-i)%step===0) s+=`<text x="${L+i*cw+cw/2}" y="${H-7}" text-anchor="middle"${on?' style="fill:#fff"':""}>${p.lab}</text>`});
+    if(!line){const bw=Math.min(cw*.72,90)/ser.length, off=(cw-bw*ser.length)/2; ser.forEach(([,c],k)=>{const v=vals[i][k]; if(v==null||!isFinite(v)) return; s+=`<rect x="${L+i*cw+off+k*bw}" y="${y(v)}" width="${Math.max(bw-1,1)}" height="${y(mn)-y(v)}" fill="${c}" />`})}
+    const step=Math.ceil(ps.length/8); if((ps.length-1-i)%step===0) s+=`<text x="${L+i*cw+cw/2}" y="${H-7}" text-anchor="middle">${p.lab}</text>`});
+  if(line) ser.forEach(([,c],k)=>vals.forEach((v,i)=>{if(v[k]!=null&&isFinite(v[k])) s+=`<circle cx="${L+i*cw+cw/2}" cy="${y(v[k])}" r="3" fill="${c}"/>`}));
   if(line) ser.forEach(([,c],k)=>{s+=`<polyline fill="none" stroke="${c}" stroke-width="1.8" points="${vals.map((v,i)=>v==null||!isFinite(v[k])?"":`${L+i*cw+cw/2},${y(v[k])}`).join(" ")}"/>`});
   ps.forEach((p,i)=>s+=`<rect class="hit" data-i="${i}" x="${L+i*cw}" y="${T}" width="${cw}" height="${H-T-Bt}" fill="transparent" style="cursor:pointer"/>`);
   el.innerHTML=s+"</svg>";
