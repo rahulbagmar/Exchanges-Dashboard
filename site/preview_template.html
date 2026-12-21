@@ -199,7 +199,7 @@ function render(){
   const n=sum(EX.nse), b=sum(EX.bse), no=sum(EX.nse,1), bo=sum(EX.bse,1);
   const st=isM
     ?[["NSE revenue","₹"+f0(n.tot)+" cr",G(gr(n.tot,no.tot))],["BSE revenue","₹"+f0(b.tot)+" cr",G(gr(b.tot,bo.tot))],
-      ["Premium % of notional",`${fp(prem(n),3)} <small style="font-size:13px;color:var(--mute)">NSE</small> · ${fp(prem(b),3)} <small style="font-size:13px;color:var(--mute)">BSE</small>`,`BSE at ${(prem(b)/prem(n)).toFixed(2)}× NSE, was ${(prem(bo)/prem(no)).toFixed(2)}×`],
+      ["Premium % of notional",`<em style="font-style:normal;font-size:13px;color:var(--mute)">NSE</em> ${fp(prem(n),2)} <em style="font-style:normal;font-size:13px;color:var(--mute)">· BSE</em> ${fp(prem(b),2)}`,`BSE at ${(prem(b)/prem(n)).toFixed(2)}× NSE, was ${(prem(bo)/prem(no)).toFixed(2)}×`],
       ["BSE share of notional",fp(shr(b.act[2],n.act[2])),G(shr(b.act[2],n.act[2])-shr(bo.act[2],no.act[2]),1)]]
     :(()=>{const x=S.tab==="nse"?n:b, o=S.tab==="nse"?no:bo; return [["Revenue","₹"+f0(x.tot)+" cr",G(gr(x.tot,o.tot))],["Revenue a day","₹"+f2(x.tot/x.days)+" cr",G(gr(x.tot/x.days,o.tot/o.days))],
       ["Options premium ADTO","₹"+f0(ad(x,3))+" cr",G(gr(ad(x,3),ad(o,3)))],["Premium % of notional",fp(prem(x),3),G(prem(x)-prem(o),1)]]})();
