@@ -1,7 +1,7 @@
 """Fetches NSE and BSE daily figures straight from the exchanges' APIs and merges them into data/*.csv.
 
 Same sources and fields as fetch_nse_detail.js and fetch_bse.js (the browser scripts used on the PC).
-Range: from the last day held minus 3 days (picks up late MF figures) to yesterday, India time.
+Range: from the last day held minus 3 days (picks up late MF figures) to today after 6 PM India time, else yesterday.
 Days already held are replaced. Each exchange is tried on its own: if one refuses (NSE often blocks
 requests from cloud servers), its files are left as they are and the log says so. Always exits 0 so the
 site is rebuilt from whatever data is there. Usage: python scripts/fetch_daily.py [FROM TO]
@@ -158,7 +158,9 @@ def main(argv):
     with open(os.path.join(DATA, "nse_eq.csv"), encoding="utf-8") as fh:
         last = max(r["date"] for r in csv.DictReader(fh))
     a = dt.date.fromisoformat(argv[0]) if argv else dt.date.fromisoformat(last) - dt.timedelta(days=3)
-    b = dt.date.fromisoformat(argv[1]) if len(argv) > 1 else today - dt.timedelta(days=1)
+    now = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
+    # after 6 PM India time the day's figures are out, so include today; before that, up to yesterday
+    b = dt.date.fromisoformat(argv[1]) if len(argv) > 1 else (today if now.hour >= 18 else today - dt.timedelta(days=1))
     print(f"Fetching {a} to {b}")
     for name, fn in [("NSE", nse), ("BSE", bse)]:
         try:

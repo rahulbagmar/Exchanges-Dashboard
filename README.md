@@ -7,12 +7,12 @@ and published with GitHub Pages.
 
 | When | What runs | What it does |
 |---|---|---|
-| 22:30 IST and 07:00 IST, weekdays | `Daily update` workflow on GitHub | Fetches new NSE days (and tries BSE) (`scripts/fetch_daily.py`), saves them to `data/`, rebuilds and publishes the site |
-| Whenever the PC run pushes `data/` | same workflow | Rebuilds and publishes from the pushed data |
+| 21:00 IST and 07:00 IST, weekdays | `Daily update` workflow on GitHub | Fetches new NSE days (and tries BSE) (`scripts/fetch_daily.py`), saves them to `data/`, rebuilds and publishes the site |
+| 22:00 IST nightly on Rahul's PC (`pc/daily_pc.py`), which sends BSE `data/` here | same workflow | Rebuilds and publishes from the pushed data |
 
 Tested 21 Dec 2026: the NSE APIs answer from GitHub's servers, so NSE equity, F&O, currency, commodity and MF
 days update with no PC involved. BSE's API refuses GitHub's servers (HTTP 403), so BSE days, NSE IX days and the
-reported BSE StAR MF revenue come from the PC run (browser on the PC, then `pc/publish.py` pushes `data/`).
+reported BSE StAR MF revenue come from the PC job `pc/daily_pc.py`, which also rebuilds the Excel workbooks.
 If a fetch fails, the log says `!! ... fetch failed` and the site keeps the last day it has for that exchange.
 Until NSE IX days arrive, a day's NSE IX revenue uses the last 20 NSE IX days' average.
 
@@ -27,6 +27,6 @@ Run it by hand: **Actions → Daily update → Run workflow** (optionally with a
   new quarter's figure in and commit, and the MF rate per order updates on the next build
 - `config/rates.json`: FY27 rates (NSE per crore per side; BSE cash buckets, options per crore of premium)
 - `scripts/build_site.py`: builds `site/public/index.html` from `site/template.html`
-- `pc/publish.py`: replaces the PC tracker's `publish.py`; pushes the PC's data files here
+- `pc/`: the PC job (`daily_pc.py`, scheduled by `setup_task.ps1`) and the Excel rebuild scripts it runs
 
 Build locally: `python scripts/build_site.py`, then open `site/public/index.html`.

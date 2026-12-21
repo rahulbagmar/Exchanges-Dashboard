@@ -1,5 +1,5 @@
 """Daily PC job: keeps the Excel workbooks in step with the website. Run by the Windows scheduled task
-"Exchanges Dashboard daily" (set up by setup_task.ps1), or by hand:  python daily_pc.py
+"Exchanges Dashboard daily" (10 PM every night, set up by setup_task.ps1), or by hand:  python daily_pc.py
 
 1. Downloads the NSE data files from GitHub (GitHub fetches NSE itself every evening and morning).
 2. Fetches new BSE days from BSE (BSE refuses GitHub's servers, so this part runs here).
@@ -114,9 +114,10 @@ def main():
     fetch_daily.DATA = DATA
     with open(os.path.join(DATA, "bse_fy27.csv"), encoding="utf-8") as fh:
         last = dt.date.fromisoformat(max(r["date"] for r in csv.DictReader(fh)))
-    yday = (dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))) - dt.timedelta(days=1)).date()
+    now = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
+    upto = now.date() if now.hour >= 18 else now.date() - dt.timedelta(days=1)   # evening run includes today
     try:
-        fetch_daily.bse(last - dt.timedelta(days=3), yday)
+        fetch_daily.bse(last - dt.timedelta(days=3), upto)
     except Exception as e:                                   # noqa: BLE001
         say("!! BSE fetch failed, BSE stays at", last, ":", e)
     if os.path.exists(BSE_XL):
