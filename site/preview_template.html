@@ -34,6 +34,9 @@ nav button i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-
 button{font:500 13px Poppins,"Segoe UI",sans-serif;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:7px;padding:6px 12px;cursor:pointer}
 button:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 select{font:500 13px Poppins,sans-serif;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 10px}
+/* period bar */
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 20px;color:var(--mute);font-size:13px}
+.toolbar .quick{margin-left:auto}
 /* month picker */
 .picker{background:#11111F;border:1px solid #23263b;border-radius:14px;padding:12px 14px;margin:16px 0 18px}
 .pk-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
@@ -51,7 +54,7 @@ select{font:500 13px Poppins,sans-serif;color:var(--text);background:var(--panel
 
 section{padding:0 0 40px} section[hidden]{display:none}
 .ttl{margin:4px 0 14px} .ttl h2{font:italic 600 28px/1.2 "Playfair Display",Georgia,serif;margin:0} .ttl h2 em{color:var(--blue)} .ttl p{color:var(--mute);margin:2px 0 0;font-size:13px}
-.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .card.hero{background:linear-gradient(160deg,rgba(71,132,225,.17),rgba(71,132,225,.04));border-color:rgba(71,132,225,.55)}
 .card small{display:block;color:var(--mute);font-size:12px}
@@ -111,32 +114,25 @@ footer{color:var(--mute);font-size:12px;border-top:1px solid var(--line);padding
 <body>
 <header><div class="wrapx"><div class="bar">
   <div class="top">
-    <div class="brand"><div class="logo">S</div><div><small>Shravas Capital · Research</small><h1>Exchange <span>revenue tracker</span><span class="pill">Preview · new layout</span></h1></div></div>
+    <div class="brand"><div class="logo">S</div><div><small>Shravas Capital · Research</small><h1>Exchange <span>revenue tracker</span><span class="pill">Preview</span></h1></div></div>
     <div class="meta" id="asof"></div>
   </div>
   <nav id="tabs"></nav>
 </div></div></header>
 <main class="wrapx">
-  <div class="picker">
-    <div class="pk-top">
-      <h3 class="flex items-center gap-2"><i data-lucide="calendar-range" class="ic" style="color:var(--blue)"></i>Months to compare<span id="pk-sum"></span></h3>
-      <div class="quick" id="quick"></div>
-    </div>
-    <div class="chips" id="chips"></div><div id="fys"></div>
-    <div class="pk-top" style="margin:10px 0 0"><span class="note flex items-center gap-1.5" style="margin:0"><i data-lucide="mouse-pointer-click" class="ic sm"></i>Click months to add or remove them. Each month gets its own column; the last column adds them all up.</span>
-      <div class="mode" id="cmp"></div></div>
+  <div class="toolbar">
+    <i data-lucide="calendar-range" class="ic" style="color:var(--blue)"></i>
+    <label for="mf">From</label><select id="mf"></select><label for="mt">to</label><select id="mt"></select>
+    <div class="quick" id="quick"></div>
   </div>
 
   <section id="s-market">
     <div class="ttl"><h2>Market <em>overview</em></h2><p id="m-sub"></p></div>
     <div class="cards" id="m-cards"></div>
-    <div class="two">
-      <div class="panel"><div class="ph"><h3 class="flex items-center gap-2"><i data-lucide="pie-chart" class="ic" style="color:var(--bse)"></i>Market share, NSE vs BSE</h3><span>selected months · change vs same months last year</span></div><div class="ms" id="m-share"></div></div>
-      <div class="panel"><div class="ph"><h3 class="flex items-center gap-2"><i data-lucide="zap" class="ic" style="color:var(--s2)"></i>What drives revenue</h3><span>share of transaction revenue, selected months</span></div><div id="m-drv"></div></div>
-    </div>
+    <div class="panel"><div class="ph"><h3 class="flex items-center gap-2"><i data-lucide="pie-chart" class="ic" style="color:var(--bse)"></i>Market share, NSE vs BSE</h3><span>change vs a year ago</span></div><div class="ms" id="m-share"></div></div>
     <div class="panel"><div class="ph"><h3 class="flex items-center gap-2"><i data-lucide="bar-chart-3" class="ic" style="color:var(--blue)"></i><span id="m-ct"></span></h3><span>monthly · selected months highlighted · hover for detail</span></div>
       <div class="quick" id="m-cm" style="margin-bottom:8px"></div><div class="lg" id="m-cl"></div><div class="cv" id="m-chart"></div></div>
-    <div class="ph" style="margin-top:6px"><h3 class="flex items-center gap-2"><i data-lucide="table-2" class="ic" style="color:var(--blue)"></i>Month by month: NSE and BSE side by side</h3><span class="flex items-center gap-1"><i data-lucide="info" class="ic sm"></i>ADTO = average daily turnover, ₹ crore · small figure under each number = change vs a year ago</span></div>
+    <div class="ph" style="margin-top:6px"><h3 class="flex items-center gap-2"><i data-lucide="table-2" class="ic" style="color:var(--blue)"></i>Period by period</h3><span>₹ crore · ADTO = average daily turnover · small figure = vs a year ago</span></div>
     <div class="mx" id="m-mx"></div>
   </section>
 
@@ -147,7 +143,7 @@ footer{color:var(--mute);font-size:12px;border-top:1px solid var(--line);padding
       <div class="panel"><div class="ph"><h3 class="flex items-center gap-2"><i data-lucide="layers" class="ic" style="color:var(--blue)"></i>Revenue by segment</h3><span>₹ cr · share · YoY</span></div><div class="mix" id="e-mix"></div></div>
       <div class="panel"><div class="ph"><h3 class="flex items-center gap-2"><i data-lucide="bar-chart-3" class="ic" style="color:var(--blue)"></i><span id="e-ct"></span></h3><span>monthly, ₹ cr</span></div><div class="lg" id="e-cl"></div><div class="cv" id="e-chart"></div></div>
     </div>
-    <div class="ph" style="margin-top:6px"><h3 class="flex items-center gap-2"><i data-lucide="table-2" class="ic" style="color:var(--blue)"></i>Selected months compared</h3><span>₹ crore unless stated · small figure = YoY</span></div>
+    <div class="ph" style="margin-top:6px"><h3 class="flex items-center gap-2"><i data-lucide="table-2" class="ic" style="color:var(--blue)"></i>Period by period</h3><span>₹ crore · small figure = vs a year ago</span></div>
     <div class="mx" id="e-mx"></div>
   </section>
 </main>
@@ -194,8 +190,9 @@ const mRange=x=>[mk(x.y,x.m,1),Math.min(mk(x.y,x.m+1,1)-1,LAST)];
 const mLab=x=>`${MN[x.m-1]} ’${String(x.y).slice(2)}`;
 const fyOfM=x=>x.m>=4?x.y+1:x.y;
 const lastN=n=>MONTHS.slice(-n).map(x=>x.k);
-const S={tab:"market",sel:lastN(3),yoy:true,metric:"prem"};
-try{const h=new URLSearchParams(location.hash.slice(1)); if(h.get("p")) S.tab=h.get("p"); if(h.get("m")){const s=h.get("m").split(",").filter(mOf); if(s.length) S.sel=s} if(h.get("y")) S.yoy=h.get("y")==="1"}catch(e){}
+const S={tab:"market",from:lastN(3)[0],to:lastN(1)[0],yoy:true,metric:"prem"};
+try{const h=new URLSearchParams(location.hash.slice(1)); if(h.get("p")) S.tab=h.get("p"); if(mOf(h.get("f"))&&mOf(h.get("t"))){S.from=h.get("f"); S.to=h.get("t")}}catch(e){}
+Object.defineProperty(S,"sel",{get(){const [a,b]=S.from<=S.to?[S.from,S.to]:[S.to,S.from]; return MONTHS.filter(x=>x.k>=a&&x.k<=b).map(x=>x.k)}});
 
 /* a month's figures; the current month runs to the data date, and its YoY compares the same days last year */
 function mFig(ex,x,yearAgo){
@@ -219,30 +216,17 @@ const shr=(b,n)=>b+n>0?b/(b+n)*100:null;
 const btn=(label,on,fn,attr="aria-pressed")=>{const b=document.createElement("button"); b.innerHTML=label; b.setAttribute(attr,attr==="aria-current"?(on?"page":"false"):!!on); b.onclick=fn;
   if(attr==="aria-pressed") b.classList.add(on?"tactile":"soft"); return b};
 const icon=(n,cls="ic sm")=>`<i data-lucide="${n}" class="${cls}"></i>`;
-function setHash(){history.replaceState(null,"","#"+new URLSearchParams({p:S.tab,m:S.sel.join(","),y:S.yoy?"1":"0"}).toString())}
+function setHash(){history.replaceState(null,"","#"+new URLSearchParams({p:S.tab,f:S.from,t:S.to}).toString())}
 function go(ch){Object.assign(S,ch); setHash(); render()}
 
 /* ----- month picker ----- */
 function picker(){
-  const fys=[...new Set(MONTHS.map(fyOfM))].reverse();
-  $("fys").replaceChildren(...fys.map(f=>{
-    const row=document.createElement("div"); row.className="fyrow";
-    const lab=document.createElement("b"); lab.textContent=fyLab(f); row.append(lab);
-    const g=document.createElement("div"); g.className="months";
-    for(let i=0;i<12;i++){const m=(i+3)%12+1, y=m>=4?f-1:f, k=`${y}-${String(m).padStart(2,"0")}`, have=!!mOf(k);
-      const b=btn(MN[m-1],S.sel.includes(k),()=>{const s=S.sel.includes(k)?S.sel.filter(z=>z!==k):[...S.sel,k]; if(s.length) go({sel:s.sort()})}); b.disabled=!have; g.append(b)}
-    row.append(g); return row}));
-  const fyNow=fyOfM(MONTHS.at(-1));
-  const fyKeys=f=>MONTHS.filter(x=>fyOfM(x)===f).map(x=>x.k);
-  const yoyOf=ks=>ks.map(k=>{const x=mOf(k); return `${x.y-1}-${String(x.m).padStart(2,"0")}`}).filter(mOf);
-  const Q=[["Last 3 months",lastN(3)],["Last 6 months",lastN(6)],["Last 12 months",lastN(12)],[fyLab(fyNow)+" to date",fyKeys(fyNow)],[fyLab(fyNow-1),fyKeys(fyNow-1)],
-    ["This month vs a year ago",[...yoyOf(lastN(1)),...lastN(1)]],["Last 3 vs a year ago",[...yoyOf(lastN(3)),...lastN(3)]]];
-  const QI=["history","history","history","calendar","calendar","git-compare","git-compare"];
-  $("quick").replaceChildren(...Q.map(([l,ks],i)=>btn(`<span class="inline-flex items-center gap-1.5">${icon(QI[i])}${l}</span>`,false,()=>go({sel:[...new Set(ks)].sort()}))));
-  $("chips").innerHTML=S.sel.map(k=>`<span>${mLab(mOf(k))}<button data-k="${k}" title="Remove ${mLab(mOf(k))}" aria-label="Remove ${mLab(mOf(k))}">${icon("x","ic sm")}</button></span>`).join("");
-  $("chips").querySelectorAll("button").forEach(b=>b.onclick=()=>{const s=S.sel.filter(z=>z!==b.dataset.k); if(s.length) go({sel:s})});
-  $("cmp").replaceChildren(btn(`<span class="inline-flex items-center gap-1.5">${icon("trending-up")}Show YoY</span>`,S.yoy,()=>go({yoy:true})),btn(`<span class="inline-flex items-center gap-1.5">${icon("eye-off")}Hide YoY</span>`,!S.yoy,()=>go({yoy:false})));
-  const n=S.sel.length; $("pk-sum").textContent=`${n} month${n>1?"s":""} selected`;
+  const opts=sel=>[...MONTHS].reverse().map(x=>`<option value="${x.k}"${x.k===sel?" selected":""}>${MN[x.m-1]} ${x.y}</option>`).join("");
+  $("mf").innerHTML=opts(S.from); $("mt").innerHTML=opts(S.to);
+  $("mf").onchange=e=>go({from:e.target.value}); $("mt").onchange=e=>go({to:e.target.value});
+  const fy=fyOfM(MONTHS.at(-1)), fyFirst=MONTHS.find(x=>fyOfM(x)===fy).k, cur=S.sel;
+  const Q=[["3M",lastN(3)],["6M",lastN(6)],["12M",lastN(12)],[fyLab(fy),MONTHS.filter(x=>fyOfM(x)===fy).map(x=>x.k)]];
+  $("quick").replaceChildren(...Q.map(([l,ks])=>btn(l,cur.length===ks.length&&cur[0]===ks[0]&&cur.at(-1)===ks.at(-1),()=>go({from:ks[0],to:ks.at(-1)}))));
 }
 
 /* ----- plain-English notes shown on hover ----- */
@@ -254,9 +238,13 @@ const GLOSS=[["Premium %","Options premium turnover divided by options notional 
   ["Revenue a day","Transaction revenue divided by trading days."],["orders a day","Average mutual fund orders (subscriptions + redemptions) per trading day."]];
 /* ----- comparison matrix ----- */
 function matrix(el,rows){
-  const ms=S.sel.map(mOf).sort((p,q)=>p.k<q.k?-1:1), multi=ms.length>1;
-  const cols=ms.map(x=>({lab:mLab(x)+(mRange(x)[1]>=LAST&&ymd(LAST)[2]<28?" <small style='color:var(--mute)'>to "+ymd(LAST)[2]+"</small>":""),get:ex=>mFig(ex,x,false),old:ex=>mFig(ex,x,true)}));
-  if(multi) cols.push({lab:"All selected",get:ex=>selFig(ex,false),old:ex=>selFig(ex,true),tot:true});
+  const ms=S.sel.map(mOf), multi=ms.length>1, Z=ex=>({seg:ex.segs.map(()=>0),act:[0,0,0,0,0],tot:0,days:0});
+  const by=ms.length<=12?"m":ms.length<=36?"q":"y", groups=[];
+  for(const x of ms){const f=fyOfM(x), key=by==="m"?x.k:by==="q"?f+"Q"+(Math.floor(((x.m+8)%12)/3)+1):String(f);
+    const lab=by==="m"?mLab(x):by==="q"?`Q${Math.floor(((x.m+8)%12)/3)+1} ${fyLab(f)}`:fyLab(f);
+    if(!groups.length||groups.at(-1).key!==key) groups.push({key,lab,ms:[]}); groups.at(-1).ms.push(x)}
+  const cols=groups.map(g=>({lab:g.lab,get:ex=>g.ms.reduce((a,x)=>add(a,mFig(ex,x,false)),Z(ex)),old:ex=>g.ms.reduce((a,x)=>add(a,mFig(ex,x,true)),Z(ex))}));
+  if(cols.length>1) cols.push({lab:"Total",get:ex=>selFig(ex,false),old:ex=>selFig(ex,true),tot:true});
   let h=`<table><thead><tr><th>Metric</th>${cols.map(c=>`<th${c.tot?' style="border-left:1px solid var(--line2)"':""}>${c.lab}</th>`).join("")}</tr></thead><tbody>`;
   const cache=new Map(); const F=(c,ex,old)=>{const k=cols.indexOf(c)+ex.key+old; if(!cache.has(k)) cache.set(k,old?c.old(ex):c.get(ex)); return cache.get(k)};
   for(const r of rows){
@@ -299,67 +287,47 @@ const legend=(el,items)=>el.innerHTML=items.map(([n,c,ln])=>`<span><i style="bac
 /* ----- market screen ----- */
 function market(){
   const n=selFig(EX.nse,false), b=selFig(EX.bse,false), no=selFig(EX.nse,true), bo=selFig(EX.bse,true);
-  $("m-sub").textContent=`${S.sel.length} month${S.sel.length>1?"s":""} selected · ${n.days} NSE / ${b.days} BSE trading days · YoY compares the same months a year earlier`;
-  const C=[["Combined revenue",`₹${f0(n.tot+b.tot)} cr`,`${G(gr(n.tot+b.tot,no.tot+bo.tot))} · ₹${f2((n.tot+b.tot)/Math.max(n.days,1))} cr a day`,1],
-    ["NSE revenue",`₹${f0(n.tot)} cr`,`${G(gr(n.tot,no.tot))} YoY`],["BSE revenue",`₹${f0(b.tot)} cr`,`${G(gr(b.tot,bo.tot))} YoY`],
+  $("m-sub").textContent=`${mLab(mOf(S.sel[0]))} to ${mLab(mOf(S.sel.at(-1)))} · ${n.days} trading days · growth is vs the same period a year earlier`;
+  const C=[["NSE revenue",`₹${f0(n.tot)} cr`,`${G(gr(n.tot,no.tot))} YoY`],["BSE revenue",`₹${f0(b.tot)} cr`,`${G(gr(b.tot,bo.tot))} YoY`],
     ["Options premium ADTO",`₹${f0(ad(n,3)+ad(b,3))} cr`,`NSE ${f0(ad(n,3))} · BSE ${f0(ad(b,3))}`],
     ["BSE share of options premium",fp(shr(b.act[3],n.act[3])),`${G(shr(b.act[3],n.act[3])-shr(bo.act[3],no.act[3]),"pp")} vs a year ago`]];
-  const MI=["indian-rupee","building-2","landmark","activity","pie-chart"];
-  $("m-cards").innerHTML=C.map(([t,v,e,h],i)=>`<div class="card${h?" hero":""}"><span class="kic">${icon(MI[i],"ic")}</span><small>${t}</small><b>${v}</b><em>${e}</em></div>`).join("");
+  $("m-cards").innerHTML=C.map(([t,v,e])=>`<div class="card"><small>${t}</small><b>${v}</b><em>${e}</em></div>`).join("");
   const R=[["Options premium","ADTO ₹ cr",ad(n,3),ad(b,3),shr(b.act[3],n.act[3]),shr(bo.act[3],no.act[3]),f0],
     ["Options notional","ADTO ₹ lakh cr",ad(n,2)/1e5,ad(b,2)/1e5,shr(b.act[2],n.act[2]),shr(bo.act[2],no.act[2]),v=>f2(v)],
     ["Cash","ADTO ₹ cr",ad(n,0),ad(b,0),shr(b.act[0],n.act[0]),shr(bo.act[0],no.act[0]),f0],
-    ["Equity futures","ADTO ₹ cr",ad(n,1),ad(b,1),shr(b.act[1],n.act[1]),shr(bo.act[1],no.act[1]),f0],
-    ["MF orders","orders a day",ad(n,4),ad(b,4),shr(b.act[4],n.act[4]),shr(bo.act[4],no.act[4]),big],
-    ["Transaction revenue","₹ cr",n.tot,b.tot,shr(b.tot,n.tot),shr(bo.tot,no.tot),f0]];
+    ["Revenue","₹ cr",n.tot,b.tot,shr(b.tot,n.tot),shr(bo.tot,no.tot),f0]];
   $("m-share").innerHTML=R.map(([nm,u,nv,bv,s,so,f])=>`<div class="msr"><div class="nm">${nm}<small>${u}: NSE ${f(nv)} · BSE ${f(bv)}</small></div>
     <div class="split"><i class="n" style="width:${100-(s||0)}%">${100-(s||0)>14?"NSE "+fp(100-(s||0),0):""}</i><i class="b" style="width:${s||0}%">${(s||0)>9?"BSE "+fp(s,0):""}</i></div>
     <div class="chg">BSE ${fp(s)}<br>${G(s!=null&&so!=null?s-so:null,"pp")}</div></div>`).join("")+
-    `<p class="note">Premium as % of notional: NSE ${fp(prem(n),3)} · BSE ${fp(prem(b),3)}. BSE options trade at a lower premium per unit of notional, so its notional share runs above its premium share; exchange fees are charged on premium.</p>`;
-  const drv=(ex,x,c)=>`<div style="margin-bottom:12px"><div class="ph" style="margin-bottom:6px"><h3 style="font-size:13px;color:${c}">${ex.name} · ₹${f0(x.tot)} cr</h3></div>
-    <div class="split" style="height:26px">${ex.segs.map((s,k)=>{const p=x.tot?x.seg[k]/x.tot*100:0; return p<.5?"":`<i style="width:${p}%;background:${s.c}" title="${s.n} ${fp(p)}">${p>7?s.n+" "+fp(p,0):""}</i>`}).join("")}</div></div>`;
-  $("m-drv").innerHTML=drv(EX.nse,n,"var(--nse)")+drv(EX.bse,b,"var(--bse)")+
-    `<p class="note">Options premium is the engine: it is ${fp(n.seg[0]/n.tot*100,0)} of NSE's and ${fp(b.seg[0]/b.tot*100,0)} of BSE's transaction revenue in the selected months.</p>`;
+    `<p class="note">Premium is ${fp(prem(n),2)} of notional at NSE and ${fp(prem(b),2)} at BSE, which is why BSE's notional share is higher than its premium share. Fees are charged on premium.</p>`;
   const M={prem:["Options premium ADTO, with BSE share",[{n:"NSE",c:"var(--nse)",v:x=>ad(mFig(EX.nse,x),3)},{n:"BSE",c:"var(--bse)",v:x=>ad(mFig(EX.bse,x),3)}],
       {n:"BSE share",c:"#fff",v:x=>shr(mFig(EX.bse,x).act[3],mFig(EX.nse,x).act[3])},f0],
     rev:["Transaction revenue, with BSE share",[{n:"NSE",c:"var(--nse)",v:x=>mFig(EX.nse,x).tot},{n:"BSE",c:"var(--bse)",v:x=>mFig(EX.bse,x).tot}],
       {n:"BSE share",c:"#fff",v:x=>shr(mFig(EX.bse,x).tot,mFig(EX.nse,x).tot)},f0],
-    cash:["Cash ADTO, with BSE share",[{n:"NSE",c:"var(--nse)",v:x=>ad(mFig(EX.nse,x),0)},{n:"BSE",c:"var(--bse)",v:x=>ad(mFig(EX.bse,x),0)}],
-      {n:"BSE share",c:"#fff",v:x=>shr(mFig(EX.bse,x).act[0],mFig(EX.nse,x).act[0])},f0],
-    pn:["Premium as % of notional",[{n:"NSE",c:"var(--nse)",v:x=>prem(mFig(EX.nse,x))},{n:"BSE",c:"var(--bse)",v:x=>prem(mFig(EX.bse,x))}],null,v=>v.toFixed(2)+"%"]};
+  };
   const [t,ser,ln,fmt]=M[S.metric]; $("m-ct").textContent=t;
-  $("m-cm").replaceChildren(...[["prem","Options premium"],["rev","Revenue"],["cash","Cash"],["pn","Premium % of notional"]].map(([k,l])=>btn(l,S.metric===k,()=>go({metric:k}))));
+  $("m-cm").replaceChildren(...[["prem","Options premium"],["rev","Revenue"]].map(([k,l])=>btn(l,S.metric===k,()=>go({metric:k}))));
   legend($("m-cl"),[...ser.map(s=>[s.n,s.c]),...(ln?[[ln.n+" (right axis)",ln.c,1]]:[])]);
   bars($("m-chart"),ser,false,fmt,ln);
   const N=g=>g(EX.nse), Bx=g=>g(EX.bse);
   matrix($("m-mx"),[
-    {grp:"Revenue (₹ cr)"},
-    {n:"NSE + BSE",key:1,v:g=>N(g).tot+Bx(g).tot,f:f2},{n:"NSE",v:g=>N(g).tot,f:f2},{n:"BSE",v:g=>Bx(g).tot,f:f2},
-    {n:"Revenue a day, NSE",v:g=>N(g).days?N(g).tot/N(g).days:null,f:f2},{n:"Revenue a day, BSE",v:g=>Bx(g).days?Bx(g).tot/Bx(g).days:null,f:f2},
-    {grp:"Options"},
-    {n:"Premium ADTO, NSE",key:1,v:g=>ad(N(g),3),f:f0},{n:"Premium ADTO, BSE",key:1,v:g=>ad(Bx(g),3),f:f0},
+    {n:"Revenue, NSE",key:1,v:g=>N(g).tot,f:f0},{n:"Revenue, BSE",key:1,v:g=>Bx(g).tot,f:f0},
+    {n:"Premium ADTO, NSE",v:g=>ad(N(g),3),f:f0},{n:"Premium ADTO, BSE",v:g=>ad(Bx(g),3),f:f0},
     {n:"BSE share of premium",u:"%",pp:1,v:g=>shr(Bx(g).act[3],N(g).act[3]),f:fp},
-    {n:"Notional ADTO, NSE",u:"₹ lakh cr",v:g=>ad(N(g),2)/1e5,f:f2},{n:"Notional ADTO, BSE",u:"₹ lakh cr",v:g=>ad(Bx(g),2)/1e5,f:f2},
-    {n:"BSE share of notional",u:"%",pp:1,v:g=>shr(Bx(g).act[2],N(g).act[2]),f:fp},
     {n:"Premium % of notional, NSE",u:"%",pp:1,v:g=>prem(N(g)),f:v=>fp(v,3)},{n:"Premium % of notional, BSE",u:"%",pp:1,v:g=>prem(Bx(g)),f:v=>fp(v,3)},
-    {grp:"Cash and futures"},
-    {n:"Cash ADTO, NSE",v:g=>ad(N(g),0),f:f0},{n:"Cash ADTO, BSE",v:g=>ad(Bx(g),0),f:f0},{n:"BSE share of cash",u:"%",pp:1,v:g=>shr(Bx(g).act[0],N(g).act[0]),f:fp},
-    {n:"Equity futures ADTO, NSE",v:g=>ad(N(g),1),f:f0},{n:"Equity futures ADTO, BSE",v:g=>ad(Bx(g),1),f:f0},
-    {grp:"Mutual fund platforms"},
-    {n:"MF orders a day, NSE",v:g=>ad(N(g),4),f:big},{n:"MF orders a day, BSE StAR MF",v:g=>ad(Bx(g),4),f:big},{n:"BSE share of MF orders",u:"%",pp:1,v:g=>shr(Bx(g).act[4],N(g).act[4]),f:fp},
-    {grp:"Trading days"},{n:"NSE",v:g=>N(g).days,f:f0},{n:"BSE",v:g=>Bx(g).days,f:f0}]);
+    {n:"Cash ADTO, NSE",v:g=>ad(N(g),0),f:f0},{n:"Cash ADTO, BSE",v:g=>ad(Bx(g),0),f:f0},
+    {n:"MF orders a day, NSE",v:g=>ad(N(g),4),f:big},{n:"MF orders a day, BSE",v:g=>ad(Bx(g),4),f:big}]);
 }
 
 /* ----- exchange screen ----- */
 function exScreen(ex){
   const x=selFig(ex,false), o=selFig(ex,true), isN=ex.key==="nse";
-  $("e-title").innerHTML=`<span style="color:var(--${ex.key})">${ex.name}</span> · ${S.sel.length} month${S.sel.length>1?"s":""} selected`;
-  $("e-sub").textContent=`${x.days} trading days · data to ${nice(ex.ASOF)} · YoY compares the same months a year earlier`;
+  $("e-title").innerHTML=`<em style="color:var(--${ex.key})">${ex.name}</em>`;
+  $("e-sub").textContent=`${mLab(mOf(S.sel[0]))} to ${mLab(mOf(S.sel.at(-1)))} · ${x.days} trading days · data to ${nice(ex.ASOF)}`;
   const C=[["Transaction revenue",`₹${f0(x.tot)} cr`,`${G(gr(x.tot,o.tot))} YoY`,1],["Revenue a day",`₹${f2(x.tot/Math.max(x.days,1))} cr`,`${G(gr(x.tot/x.days,o.tot/o.days))} YoY`],
     ["Options premium ADTO",`₹${f0(ad(x,3))} cr`,`${G(gr(ad(x,3),ad(o,3)))} YoY`],["Premium % of notional",fp(prem(x),3),`${G(prem(x)-prem(o),"pp")} vs a year ago`],
     ["Cash ADTO",`₹${f0(ad(x,0))} cr`,`${G(gr(ad(x,0),ad(o,0)))} YoY`]];
-  const EI=["indian-rupee","calendar-days","activity","percent","banknote"];
-  $("e-cards").innerHTML=C.map(([t,v,e,h],i)=>`<div class="card${h?" hero":""}"><span class="kic">${icon(EI[i],"ic")}</span><small>${t}</small><b>${v}</b><em>${e}</em></div>`).join("");
+  $("e-cards").innerHTML=C.slice(0,4).map(([t,v,e])=>`<div class="card"><small>${t}</small><b>${v}</b><em>${e}</em></div>`).join("");
   const mxv=Math.max(...x.seg);
   $("e-mix").innerHTML=ex.segs.map((s,k)=>`<div class="mixr"><span>${s.n}</span><div class="trk"><i style="width:${x.seg[k]/mxv*100}%;background:${s.c}"></i></div><span class="v">${f2(x.seg[k])}</span><span class="p">${fp(x.tot?x.seg[k]/x.tot*100:0,0)}</span><span class="g">${G(gr(x.seg[k],o.seg[k]))}</span></div>`).join("");
   $("e-ct").textContent=`${ex.name} revenue by month`;
@@ -368,14 +336,14 @@ function exScreen(ex){
   legend($("e-cl"),ser.map(s=>[s.n,s.c])); bars($("e-chart"),ser,true,f0,null);
   const E=g=>g(ex), seg=k=>({n:ex.segs[k].n,v:g=>E(g).seg[k],f:f2});
   matrix($("e-mx"),[
-    {grp:"Revenue (₹ cr)"},{n:"Transaction revenue",key:1,v:g=>E(g).tot,f:f2},...ex.segs.map((_,k)=>seg(k)),
+    {n:"Transaction revenue",key:1,v:g=>E(g).tot,f:f2},...ex.segs.map((_,k)=>seg(k)),
     {n:"Revenue a day",v:g=>E(g).days?E(g).tot/E(g).days:null,f:f2},
-    {grp:"Options"},{n:"Premium ADTO",key:1,v:g=>ad(E(g),3),f:f0},{n:"Notional ADTO",u:"₹ lakh cr",v:g=>ad(E(g),2)/1e5,f:f2},
+    {n:"Premium ADTO",key:1,v:g=>ad(E(g),3),f:f0},{n:"Notional ADTO",u:"₹ lakh cr",v:g=>ad(E(g),2)/1e5,f:f2},
     {n:"Premium % of notional",u:"%",pp:1,v:g=>prem(E(g)),f:v=>fp(v,3)},
     {n:"Options revenue per ₹ cr of premium",u:"₹",v:g=>E(g).act[3]?E(g).seg[0]*1e7/E(g).act[3]:null,f:f0},
-    {grp:"Cash and futures"},{n:"Cash ADTO",v:g=>ad(E(g),0),f:f0},{n:"Equity futures ADTO",v:g=>ad(E(g),1),f:f0},
-    {grp:isN?"Mutual fund (NSE MF Invest)":"StAR MF"},{n:"Orders a day",v:g=>ad(E(g),4),f:big},
-    {grp:"Trading days"},{n:"Days",v:g=>E(g).days,f:f0}]);
+    {n:"Cash ADTO",v:g=>ad(E(g),0),f:f0},{n:"Equity futures ADTO",v:g=>ad(E(g),1),f:f0},
+    {n:"MF orders a day",v:g=>ad(E(g),4),f:big},
+    {n:"Trading days",v:g=>E(g).days,f:f0}]);
 }
 
 function render(){
