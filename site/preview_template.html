@@ -276,12 +276,12 @@ function sections(sel,n,b,no,bo){
   /* one panel holding two bar charts side by side; each chart: [title, ex, value fn, format, under-label fn, runrate?] */
   const pair=(charts,legend)=>{const id="c"+later.length; later.push([id,charts]);
     return `<div class="pnl"><div class="lgd">${legend}</div><div class="pair">${charts.map((c,i)=>`<div><h3>${c[0]}</h3><div class="cv" id="${id}_${i}"></div></div>`).join("")}</div></div>`};
-  const lg=(rr,txt)=>`<span><i style="background:var(--blue)"></i>Actual</span>${rr&&partial?`<span><i style="background:#c9ced8"></i>Run-rate still to come</span>`:""}<em>${txt}</em>`;
+  const lg=(rr,txt)=>`<span><i style="background:var(--blue)"></i>Actual</span><em>${txt}</em>`;
   const grow=(c)=>(p,i,vals)=>i?up(gr(vals[i],vals[i-1])):"";
   const sel1=ps[0], selN=ps.at(-1);
   if(isM){
     const sN=shr(b.tot,n.tot), sNo=shr(bo.tot,no.tot);
-    sec("Revenue",`Estimated transaction revenue for the ${ps.length} selected period${ps.length>1?"s":""}.${partial?" The latest period is still in progress, so its bar adds the run-rate for the rest of it.":""}`,
+    sec("Revenue",`Estimated transaction revenue for the ${ps.length} selected period${ps.length>1?"s":""}.${partial?" The latest period is still in progress, so its bar shows revenue to date only.":""}`,
       `<div class="tiles">${tile("NSE revenue","₹"+f0(n.tot)+" cr",up(gr(n.tot,no.tot))+" vs a year ago")}${tile("BSE revenue","₹"+f0(b.tot)+" cr",up(gr(b.tot,bo.tot))+" vs a year ago")}
         ${tile("BSE share of revenue",fp(sN),upp(sN-sNo)+" vs a year ago",1)}${tile("Combined revenue","₹"+f0(n.tot+b.tot)+" cr",up(gr(n.tot+b.tot,no.tot+bo.tot))+" vs a year ago")}</div>`+
       pair([["NSE",EX.nse,x=>x.tot,f0,grow(),1],["BSE",EX.bse,x=>x.tot,f0,grow(),1]],lg(1,"Growth under each bar is against the bar before it")));
@@ -327,7 +327,7 @@ function sections(sel,n,b,no,bo){
       pair([["NSE commodity",EX.nse,x=>x.seg[6],f2,grow(),1],["NSE IX",EX.nse,x=>x.seg[3],f2,grow(),1]],lg(1,"Growth under each bar is against the bar before it")));
   } else {
     const x=S.tab==="nse"?n:b, o=S.tab==="nse"?no:bo;
-    sec("Revenue",`${ex.name}'s estimated transaction revenue for the selected periods.${partial?" The latest period is still in progress, so its bar adds the run-rate for the rest of it.":""}`,
+    sec("Revenue",`${ex.name}'s estimated transaction revenue for the selected periods.${partial?" The latest period is still in progress, so its bar shows revenue to date only.":""}`,
       `<div class="tiles">${tile("Revenue","₹"+f0(x.tot)+" cr",up(gr(x.tot,o.tot))+" vs a year ago",1)}${tile("Options revenue","₹"+f0(x.seg[0])+" cr",fp(x.seg[0]/x.tot*100,0)+" of revenue")}
         ${tile("Cash revenue","₹"+f0(x.seg[1])+" cr",fp(x.seg[1]/x.tot*100,0)+" of revenue")}${tile("Revenue a day","₹"+f2(x.tot/x.days)+" cr",up(gr(x.tot/x.days,o.tot/o.days))+" vs a year ago")}</div>`+
       pair([["Total revenue",ex,z=>z.tot,f0,grow(),1],["Options revenue",ex,z=>z.seg[0],f0,grow(),1]],lg(1,"Growth under each bar is against the bar before it")));
@@ -362,10 +362,10 @@ function sections(sel,n,b,no,bo){
   $("sections").innerHTML=shown.length?shown.map(o=>o.h).join(""):`<p class="lead" style="padding:30px 0">Nothing tracked for this segment here.</p>`;
   for(const [id,charts] of later) charts.forEach((c,i)=>{const el=$(id+"_"+i); if(el) bar(el,ps,c)});
 }
-/* single-series bar chart in the reference style: value on top, a note under each label, run-rate cap on a period in progress */
+/* single-series bar chart in the reference style: value on top, a note under each label */
 function bar(el,ps,[title,ex,fn,fmt,under,rr]){
   const val=p=>ex?fn(fig(ex,p)):fn(p);
-  const act=ps.map(val), full=ps.map((p,i)=>rr&&ex&&act[i]!=null?act[i]/done(ex,p):act[i]);
+  const act=ps.map(val), full=act;
   const W=Math.max(el.clientWidth||480,280), H=250, L=8, R=8, T=26, Bt=46, cw=(W-L-R)/ps.length, bw=Math.min(cw*.55,90);
   const mx=Math.max(...full.filter(v=>v!=null&&isFinite(v)))*1.08||1, y=v=>T+(H-T-Bt)*(1-v/mx);
   let s=`<svg width="${W}" height="${H}"><line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="#2a303c"/>`;
@@ -379,7 +379,7 @@ function bar(el,ps,[title,ex,fn,fmt,under,rr]){
   el.innerHTML=s+"</svg>";
   const tip=$("tip");
   el.querySelectorAll(".hit").forEach(r=>{const i=+r.dataset.i;
-    r.onmousemove=e=>{tip.innerHTML=`<div style="color:#fff">${ps[i].long}</div><div class="flex justify-between gap-4"><span>${title}</span><span>${fmt(act[i])}</span></div>`+(full[i]>act[i]*1.0005?`<div class="flex justify-between gap-4"><span>Run-rate, full period</span><span>${fmt(full[i])}</span></div>`:"");
+    r.onmousemove=e=>{tip.innerHTML=`<div style="color:#fff">${ps[i].long}</div><div class="flex justify-between gap-4"><span>${title}</span><span>${fmt(act[i])}</span></div>`;
       tip.hidden=false; tip.style.left=Math.min(e.clientX+12,innerWidth-220)+"px"; tip.style.top=(e.clientY+12)+"px"};
     r.onmouseleave=()=>tip.hidden=true});
 }
