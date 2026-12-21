@@ -16,10 +16,14 @@ html,body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.55 Pop
 a{color:var(--blue)}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-header{padding:28px 0 0}
+header{padding:36px 0 0}
 .kicker{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--blue)}
-h1{font:italic 600 30px/1.2 "Playfair Display",Georgia,serif;margin:4px 0 0}
-.asof{color:var(--mute);font-size:12.5px}
+h1{font:italic 500 38px/1.15 "Playfair Display",Georgia,serif;margin:0}
+.asof{color:#9aa3b2;font-size:14px;margin:8px 0 26px}
+.tabs{display:flex;gap:26px;border-bottom:1px solid #232833;margin:0 0 20px}
+.tabs button{border-bottom:3px solid transparent;padding:8px 0 10px;font-size:16px;font-weight:500;color:#9aa3b2}
+.tabs button:hover{color:#fff}
+.tabs button[aria-current=page]{color:#fff;border-bottom-color:var(--blue)}
 .hint{color:var(--mute);font-size:12px} .hint kbd{font:500 11px Poppins,sans-serif;border:1px solid var(--line2);border-radius:4px;padding:0 5px;color:var(--soft)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:26px 0 34px}
 .stat{padding:16px 18px 16px 0} .stat+.stat{padding-left:18px;border-left:1px solid var(--line)}
@@ -52,7 +56,7 @@ h2{font:500 15px Poppins,sans-serif;margin:0 0 4px}
 .pnl .lgd{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--soft);margin-bottom:10px} .pnl .lgd i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:6px} .pnl .lgd em{font-style:normal;color:var(--mute)}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:28px}
 .pair h3{font:500 14px Poppins,sans-serif;margin:0 0 4px}
-.filters{display:grid;grid-template-columns:auto 1fr;gap:14px 20px;align-items:center;padding:20px;background:#12151c;border:1px solid #232833;border-radius:8px;margin-top:26px;user-select:none}
+.filters{display:grid;grid-template-columns:auto 1fr;gap:14px 20px;align-items:center;padding:20px;background:#12151c;border:1px solid #232833;border-radius:8px;margin-top:0;user-select:none}
 .filters>span{color:#9aa3b2}
 .filters>span:last-of-type{align-self:start;padding-top:8px}
 .pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -89,14 +93,12 @@ footer{color:var(--mute);font-size:12px;border-top:1px solid var(--line);margin-
 <body>
 <div class="w">
 <header>
-  <div class="flex justify-between items-end flex-wrap gap-2">
-    <div><div class="kicker">Shravas Capital · Research</div><h1>Exchange revenue tracker</h1></div>
-    <div class="asof" id="asof"></div>
-  </div>
+  <h1>Exchange revenue tracker</h1>
+  <div class="asof" id="asof"></div>
+  <nav class="tabs" id="tabs"></nav>
 </header>
 
 <div class="filters">
-  <span>Screen</span><div class="pills" id="tabs"></div>
   <span>Segment</span><div class="pills" id="segs"></div>
   <span>Period</span><div class="stack"><div class="pills"><span class="pills" id="gran"></span><span class="pills" id="ctx"></span></div><div class="pills" id="prow"></div><div class="hint" id="hint"></div></div>
 </div>
@@ -207,7 +209,7 @@ function render(){
   const P=periods(S.gran), keys=new Set(P.map(p=>p.k));
   S.sel=(S.sel||[]).filter(k=>keys.has(k)); if(!S.sel.length) S.sel=P.slice(-({day:5,week:6,month:6,quarter:4,year:5}[S.gran])).map(p=>p.k);
   const sel=P.filter(p=>S.sel.includes(p.k)), isM=S.tab==="market";
-  $("asof").textContent=`Data to ${nice(EX.nse.ASOF)} (NSE) · ${nice(EX.bse.ASOF)} (BSE)`;
+  $("asof").textContent=`Data up to ${nice(EX.nse.ASOF)} (NSE) · ${nice(EX.bse.ASOF)} (BSE)`;
   $("tabs").replaceChildren(...[["market","Market"],["nse","NSE"],["bse","BSE"]].map(([k,l])=>B(l,S.tab===k,()=>go({tab:k}),"aria-current")));
   $("gran").replaceChildren(...[["day","Day"],["week","Week"],["month","Month"],["quarter","Quarter"],["year","Year"]].map(([k,l])=>B(l,S.gran===k,()=>go({gran:k,sel:null}))));
   const years=[...new Set(periods("month").map(p=>p.y))].reverse(), fys=periods("year").map(p=>p.fy).reverse();
