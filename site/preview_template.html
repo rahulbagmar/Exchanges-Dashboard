@@ -199,10 +199,11 @@ function render(){
   const n=sum(EX.nse), b=sum(EX.bse), no=sum(EX.nse,1), bo=sum(EX.bse,1);
   const st=isM
     ?[["NSE revenue","₹"+f0(n.tot)+" cr",G(gr(n.tot,no.tot))],["BSE revenue","₹"+f0(b.tot)+" cr",G(gr(b.tot,bo.tot))],
-      ["Options premium ADTO","₹"+f0(ad(n,3)+ad(b,3))+" cr",G(gr(ad(n,3)+ad(b,3),ad(no,3)+ad(bo,3)))],["BSE share of premium",fp(shr(b.act[3],n.act[3])),G(shr(b.act[3],n.act[3])-shr(bo.act[3],no.act[3]),1)]]
+      ["Premium % of notional",`${fp(prem(n),3)} <small style="font-size:13px;color:var(--mute)">NSE</small> · ${fp(prem(b),3)} <small style="font-size:13px;color:var(--mute)">BSE</small>`,`BSE at ${(prem(b)/prem(n)).toFixed(2)}× NSE, was ${(prem(bo)/prem(no)).toFixed(2)}×`],
+      ["BSE share of notional",fp(shr(b.act[2],n.act[2])),G(shr(b.act[2],n.act[2])-shr(bo.act[2],no.act[2]),1)]]
     :(()=>{const x=S.tab==="nse"?n:b, o=S.tab==="nse"?no:bo; return [["Revenue","₹"+f0(x.tot)+" cr",G(gr(x.tot,o.tot))],["Revenue a day","₹"+f2(x.tot/x.days)+" cr",G(gr(x.tot/x.days,o.tot/o.days))],
       ["Options premium ADTO","₹"+f0(ad(x,3))+" cr",G(gr(ad(x,3),ad(o,3)))],["Premium % of notional",fp(prem(x),3),G(prem(x)-prem(o),1)]]})();
-  $("stats").innerHTML=st.map(([l,v,g])=>`<div class="stat"><small>${l}</small><b>${v}</b><span>${g} vs a year ago</span></div>`).join("");
+  $("stats").innerHTML=st.map(([l,v,g])=>`<div class="stat"><small>${l}</small><b>${v}</b><span>${g}${/×/.test(g)?"":" vs a year ago"}</span></div>`).join("");
 
   sections(sel,n,b,no,bo);
 
@@ -214,9 +215,8 @@ function render(){
   let rows;
   if(isM) rows=[
     {sec:"Revenue, ₹ cr"},{n:"NSE",key:1,v:g=>N(g).tot,f:f0},{n:"BSE",key:1,v:g=>Bx(g).tot,f:f0},{n:"BSE share",pp:1,v:g=>shr(Bx(g).tot,N(g).tot),f:fp},
-    {sec:"Options premium ADTO, ₹ cr"},{n:"NSE",v:g=>ad(N(g),3),f:f0},{n:"BSE",v:g=>ad(Bx(g),3),f:f0},{n:"BSE share",pp:1,v:g=>shr(Bx(g).act[3],N(g).act[3]),f:fp},
     {sec:"Options notional ADTO, ₹ lakh cr"},{n:"NSE",v:g=>ad(N(g),2)/1e5,f:f2},{n:"BSE",v:g=>ad(Bx(g),2)/1e5,f:f2},{n:"BSE share",pp:1,v:g=>shr(Bx(g).act[2],N(g).act[2]),f:fp},
-    {sec:"Premium as % of notional"},{n:"NSE",pp:1,v:g=>prem(N(g)),f:v=>fp(v,3)},{n:"BSE",pp:1,v:g=>prem(Bx(g)),f:v=>fp(v,3)},
+    {sec:"Premium as % of notional"},{n:"NSE",pp:1,v:g=>prem(N(g)),f:v=>fp(v,3)},{n:"BSE",pp:1,v:g=>prem(Bx(g)),f:v=>fp(v,3)},{n:"BSE ÷ NSE",v:g=>prem(Bx(g))/prem(N(g)),f:v=>v==null||!isFinite(v)?"–":v.toFixed(2)+"×"},
     {sec:"Cash ADTO, ₹ cr"},{n:"NSE",v:g=>ad(N(g),0),f:f0},{n:"BSE",v:g=>ad(Bx(g),0),f:f0},{n:"BSE share",pp:1,v:g=>shr(Bx(g).act[0],N(g).act[0]),f:fp},
     {sec:"Mutual fund orders a day"},{n:"NSE",v:g=>ad(N(g),4),f:lakh},{n:"BSE StAR MF",v:g=>ad(Bx(g),4),f:lakh},{n:"BSE share",pp:1,v:g=>shr(Bx(g).act[4],N(g).act[4]),f:fp},
     {sec:"Trading days"},{n:"Days",v:g=>N(g).days,f:f0,noy:1}];
@@ -253,16 +253,21 @@ function sections(sel,n,b,no,bo){
   if(isM){
     const share=(k,l)=>{const nv=k<0?n.tot:n.act[k], bv=k<0?b.tot:b.act[k], s=shr(bv,nv), so=shr(k<0?bo.tot:bo.act[k],k<0?no.tot:no.act[k]);
       return splitBar(l,s==null?"":`BSE ${s>=so?"gained":"lost"} ${Math.abs(s-so).toFixed(1)} pp vs a year ago`,[["NSE",nv,"var(--nse)"],["BSE",bv,"var(--bse)"]])};
-    sec("Market share","How the business splits between NSE and BSE in the selected periods. Options premium is what earns the fees, so it matters most.",
-      `<div class="mix">${share(3,"Options premium")}${share(-1,"Transaction revenue")}${share(2,"Options notional")}${share(0,"Cash")}${share(4,"Mutual fund orders")}</div>`+
-      grid("g-sh",[["Share of options premium","NSE vs BSE, each period",[["NSE","var(--nse)",p=>{const a=fig(EX.nse,p).act[3],c=fig(EX.bse,p).act[3]; return shr(a,c)}],["BSE","var(--bse)",p=>shr(fig(EX.bse,p).act[3],fig(EX.nse,p).act[3])]],v=>v.toFixed(0)+"%","stack"],
+    sec("Market share","How the business splits between NSE and BSE in the selected periods.",
+      `<div class="mix">${share(-1,"Transaction revenue")}${share(2,"Options notional")}${share(0,"Cash")}${share(4,"Mutual fund orders")}</div>`+
+      grid("g-sh",[["Share of options notional","NSE vs BSE, each period",[["NSE","var(--nse)",p=>shr(fig(EX.nse,p).act[2],fig(EX.bse,p).act[2])],["BSE","var(--bse)",p=>shr(fig(EX.bse,p).act[2],fig(EX.nse,p).act[2])]],v=>v.toFixed(0)+"%","stack"],
         ["Share of transaction revenue","NSE vs BSE, each period",[["NSE","var(--nse)",p=>shr(fig(EX.nse,p).tot,fig(EX.bse,p).tot)],["BSE","var(--bse)",p=>shr(fig(EX.bse,p).tot,fig(EX.nse,p).tot)]],v=>v.toFixed(0)+"%","stack"]]));
     sec("Revenue","Estimated transaction-charge revenue. Options bring in most of it at both exchanges.",
       `<div class="mix">${splitBar("NSE revenue mix",`₹${f0(n.tot)} cr · ${pc(n.tot,no.tot)}`,EX.nse.segs.map((sg,k)=>[sg.n,n.seg[k],C6[k]]))}${splitBar("BSE revenue mix",`₹${f0(b.tot)} cr · ${pc(b.tot,bo.tot)}`,EX.bse.segs.map((sg,k)=>[sg.n,b.seg[k],C6[k]]))}</div>`+
       grid("g-rev",[["Revenue","₹ crore",both(x=>x.tot),f0],["Revenue a day","₹ crore per trading day",both(x=>x.days?x.tot/x.days:null),v=>v.toFixed(1)]]));
-    sec("Options","Premium is the money paid for options; notional is the size of the contracts. Fees are charged on premium, so premium as a % of notional shows how much fee-earning activity each rupee of notional carries.",
-      grid("g-opt",[["Options premium ADTO","₹ crore a day",both(x=>ad(x,3)),f0],["Options notional ADTO","₹ lakh crore a day",both(x=>ad(x,2)/1e5),v=>v.toFixed(0)],
-        ["Premium as % of notional","premium ÷ notional",both(prem),v=>v.toFixed(2)+"%"]]));
+    const rN=prem(n), rB=prem(b), rNo=prem(no), rBo=prem(bo);
+    sec("Options: premium as a % of notional","Options fees are charged on premium, so what matters is how much premium each rupee of notional turnover carries. This compares that ratio at BSE with NSE.",
+      `<div class="stats" style="grid-template-columns:repeat(3,1fr);margin:0 0 24px">
+        <div class="stat"><small>NSE</small><b>${fp(rN,3)}</b><span>${rN>=rNo?"up":"down"} from ${fp(rNo,3)} a year ago</span></div>
+        <div class="stat"><small>BSE</small><b>${fp(rB,3)}</b><span>${rB>=rBo?"up":"down"} from ${fp(rBo,3)} a year ago</span></div>
+        <div class="stat"><small>BSE relative to NSE</small><b>${(rB/rN).toFixed(2)}×</b><span>was ${(rBo/rNo).toFixed(2)}× a year ago</span></div></div>`+
+      grid("g-opt",[["Premium as % of notional","NSE vs BSE, each period",both(prem),v=>v.toFixed(3)+"%"],
+        ["BSE's ratio relative to NSE","BSE premium % ÷ NSE premium % (1.0× = same)",[["BSE ÷ NSE","var(--bse)",p=>prem(fig(EX.bse,p))/prem(fig(EX.nse,p))]],v=>v.toFixed(2)+"×"]]));
     sec("Cash and mutual funds","Equity cash market turnover and mutual fund platform orders.",
       grid("g-cash",[["Cash ADTO","₹ crore a day",both(x=>ad(x,0)),f0],["Mutual fund orders a day","lakh orders",both(x=>ad(x,4)/1e5),v=>v.toFixed(1)]]));
   } else {
