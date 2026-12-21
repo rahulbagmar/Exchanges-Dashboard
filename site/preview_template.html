@@ -313,7 +313,7 @@ function market(){
     ["MF orders","orders a day",ad(n,4),ad(b,4),shr(b.act[4],n.act[4]),shr(bo.act[4],no.act[4]),big],
     ["Transaction revenue","₹ cr",n.tot,b.tot,shr(b.tot,n.tot),shr(bo.tot,no.tot),f0]];
   $("m-share").innerHTML=R.map(([nm,u,nv,bv,s,so,f])=>`<div class="msr"><div class="nm">${nm}<small>${u}: NSE ${f(nv)} · BSE ${f(bv)}</small></div>
-    <div class="split"><i class="n" style="width:${100-(s||0)}%">NSE ${fp(100-(s||0),0)}</i><i class="b" style="width:${s||0}%">${(s||0)>9?"BSE "+fp(s,0):""}</i></div>
+    <div class="split"><i class="n" style="width:${100-(s||0)}%">${100-(s||0)>14?"NSE "+fp(100-(s||0),0):""}</i><i class="b" style="width:${s||0}%">${(s||0)>9?"BSE "+fp(s,0):""}</i></div>
     <div class="chg">BSE ${fp(s)}<br>${G(s!=null&&so!=null?s-so:null,"pp")}</div></div>`).join("")+
     `<p class="note">Premium as % of notional: NSE ${fp(prem(n),3)} · BSE ${fp(prem(b),3)}. BSE options trade at a lower premium per unit of notional, so its notional share runs above its premium share; exchange fees are charged on premium.</p>`;
   const drv=(ex,x,c)=>`<div style="margin-bottom:12px"><div class="ph" style="margin-bottom:6px"><h3 style="font-size:13px;color:${c}">${ex.name} · ₹${f0(x.tot)} cr</h3></div>
