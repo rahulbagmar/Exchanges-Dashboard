@@ -2,7 +2,7 @@
 
 Reads the NSE workbook aa.xlsx with nse_excel_v2.read_fy (same rates and rate periods as the workbook) and writes
   data/nse_hist.csv  FY23-FY26 per-day NSE revenue (Rs cr) and activity, exactly as build_combined.py computed it
-  data/nseix.csv     FY27 NSE IX days (US$ mn) with the USD/INR used
+  data/nseix.csv     FY27 NSE IX days (contracts, US$ mn) with the USD/INR used
   config/rates.json  NSE FY27 rates (updates the "nse" block; the "bse" block is kept)
 Usage: python -I scripts/freeze_history.py <path to aa.xlsx> <folder holding nse_excel_v2.py>
 Run again only if the older-year sheets of aa.xlsx change.
@@ -23,11 +23,11 @@ def main(xl, backend):
         if fy == "FY27":
             p27 = periods[-1]
             with open(os.path.join(ROOT, "data", "nseix.csv"), "w", newline="", encoding="utf-8") as fh:
-                w = csv.writer(fh); w.writerow(["date", "fut_usdmn", "prem_usdmn", "usdinr"])
+                w = csv.writer(fh); w.writerow(["date", "contracts", "fut_usdmn", "prem_usdmn", "usdinr"])
                 for d in sorted(day):
                     x = day[d]
                     if x.get("ix_fx"):
-                        w.writerow([d.date().isoformat(), x["ix_fut_usd"], x["ix_prem_usd"], x["ix_fx"]])
+                        w.writerow([d.date().isoformat(), x.get("ix_contracts") or 0, x["ix_fut_usd"], x["ix_prem_usd"], x["ix_fx"]])
             continue
         mrate = {}
         for q in mfp:
