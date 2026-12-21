@@ -20,20 +20,6 @@ header{padding:28px 0 0}
 .kicker{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--blue)}
 h1{font:italic 600 30px/1.2 "Playfair Display",Georgia,serif;margin:4px 0 0}
 .asof{color:var(--mute);font-size:12.5px}
-.tabs{display:flex;gap:28px;border-bottom:1px solid var(--line);margin-top:22px}
-.tabs button{padding:10px 0;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500}
-.tabs button[aria-current=page]{color:var(--text);border-bottom-color:var(--text)}
-.tabs button:hover{color:var(--text)}
-.gran{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden;margin-top:22px}
-.gran button{padding:6px 16px;font-size:13px;color:var(--soft)}
-.gran button+button{border-left:1px solid var(--line2)}
-.gran button[aria-pressed=true]{background:var(--text);color:var(--bg);font-weight:500}
-.ctxsel{font:500 13px Poppins,sans-serif;color:var(--text);background:var(--bg);border:1px solid var(--line2);border-radius:6px;padding:6px 10px}
-.prow button:disabled{opacity:.3;cursor:default}
-.prow{display:flex;gap:6px;flex-wrap:wrap;padding:12px 0 6px;scrollbar-width:thin;user-select:none}
-.prow button{flex:0 0 auto;padding:5px 12px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;color:var(--soft);white-space:nowrap}
-.prow button:hover{border-color:var(--line2);color:var(--text)}
-.prow button[aria-pressed=true]{border-color:var(--blue);background:rgba(71,132,225,.15);color:#fff}
 .hint{color:var(--mute);font-size:12px} .hint kbd{font:500 11px Poppins,sans-serif;border:1px solid var(--line2);border-radius:4px;padding:0 5px;color:var(--soft)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:26px 0 34px}
 .stat{padding:16px 18px 16px 0} .stat+.stat{padding-left:18px;border-left:1px solid var(--line)}
@@ -66,9 +52,18 @@ h2{font:500 15px Poppins,sans-serif;margin:0 0 4px}
 .pnl .lgd{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--soft);margin-bottom:10px} .pnl .lgd i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:6px} .pnl .lgd em{font-style:normal;color:var(--mute)}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:28px}
 .pair h3{font:500 14px Poppins,sans-serif;margin:0 0 4px}
-.segs{display:flex;gap:22px;margin:26px 0 0;border-bottom:1px solid var(--line)}
-.segs button{padding:8px 0;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px;font-size:13.5px}
-.segs button[aria-pressed=true]{color:var(--text);border-bottom-color:var(--blue)} .segs button:hover{color:var(--text)}
+.filters{display:grid;grid-template-columns:auto 1fr;gap:14px 20px;align-items:center;padding:20px;background:#12151c;border:1px solid #232833;border-radius:8px;margin-top:26px;user-select:none}
+.filters>span{color:#9aa3b2}
+.filters>span:last-of-type{align-self:start;padding-top:8px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stack{display:grid;gap:10px}
+.filters button{font:500 14px Poppins,"Segoe UI",sans-serif;color:#fff;background:transparent;border:1px solid #232833;border-radius:8px;padding:8px 16px;cursor:pointer}
+.filters button:hover:not(:disabled){border-color:var(--blue)}
+.filters button[aria-pressed=true],.filters button[aria-current=page]{background:var(--blue);border-color:var(--blue);color:#06101f}
+.filters button:disabled{color:#555d6b;cursor:default}
+.filters .step{padding:8px 12px}
+.filters .fy{min-width:64px;text-align:center;font-weight:600}
+.filters .gap{width:12px}
 .det{border-top:1px solid var(--line);padding:18px 0} .det summary{cursor:pointer;color:var(--mute);font-size:13px} .det summary:hover{color:var(--text)}
 .charts{display:grid;grid-template-columns:1fr 1fr;gap:30px 40px;margin-bottom:26px}
 .ch h3{font:500 13.5px Poppins,sans-serif;margin:0} .ch p{color:var(--mute);font-size:11.5px;margin:0 0 8px}
@@ -98,13 +93,13 @@ footer{color:var(--mute);font-size:12px;border-top:1px solid var(--line);margin-
     <div><div class="kicker">Shravas Capital · Research</div><h1>Exchange revenue tracker</h1></div>
     <div class="asof" id="asof"></div>
   </div>
-  <nav class="tabs" id="tabs"></nav>
 </header>
 
-<div class="flex items-center gap-3 flex-wrap"><div class="gran" id="gran"></div><div class="flex items-center gap-2" id="ctx" style="margin-top:22px"></div></div>
-<div class="prow" id="prow"></div>
-<div class="hint" id="hint"></div>
-<div class="segs" id="segs"></div>
+<div class="filters">
+  <span>Screen</span><div class="pills" id="tabs"></div>
+  <span>Segment</span><div class="pills" id="segs"></div>
+  <span>Period</span><div class="stack"><div class="pills"><span class="pills" id="gran"></span><span class="pills" id="ctx"></span></div><div class="pills" id="prow"></div><div class="hint" id="hint"></div></div>
+</div>
 
 
 <div id="sections"></div>
@@ -216,15 +211,15 @@ function render(){
   $("tabs").replaceChildren(...[["market","Market"],["nse","NSE"],["bse","BSE"]].map(([k,l])=>B(l,S.tab===k,()=>go({tab:k}),"aria-current")));
   $("gran").replaceChildren(...[["day","Day"],["week","Week"],["month","Month"],["quarter","Quarter"],["year","Year"]].map(([k,l])=>B(l,S.gran===k,()=>go({gran:k,sel:null}))));
   const years=[...new Set(periods("month").map(p=>p.y))].reverse(), fys=periods("year").map(p=>p.fy).reverse();
-  const sel_=(id,opts,val,fn)=>`<select class="ctxsel" id="${id}">${opts.map(([v,l])=>`<option value="${v}"${v===val?" selected":""}>${l}</option>`).join("")}</select>`;
-  let ctx="";
-  if(S.gran==="month"||S.gran==="day"||S.gran==="week") ctx+=sel_("c-y",years.map(y=>[y,String(y)]),S.year);
-  if(S.gran==="day"||S.gran==="week") ctx+=sel_("c-m",MN.map((m,i)=>[i+1,m]).filter(([mm])=>periods(S.gran).some(p=>p.y===S.year&&p.m===mm)),S.mon);
-  if(S.gran==="quarter") ctx+=sel_("c-f",fys.map(f=>[f,fyLab(f)]),S.fy);
-  $("ctx").innerHTML=ctx;
-  if($("c-y")) $("c-y").onchange=e=>{const y=+e.target.value, ms=periods(S.gran).filter(p=>p.y===y).map(p=>p.m); go({year:y,mon:ms.includes(S.mon)?S.mon:ms.at(-1)})};
-  if($("c-m")) $("c-m").onchange=e=>go({mon:+e.target.value});
-  if($("c-f")) $("c-f").onchange=e=>go({fy:+e.target.value});
+  const stp=(lab,canP,canN,dP,dN,aria)=>{const pv=B("‹",false,dP), nx=B("›",false,dN); pv.className=nx.className="step"; pv.disabled=!canP; nx.disabled=!canN;
+    pv.setAttribute("aria-label","Previous "+aria); nx.setAttribute("aria-label","Next "+aria); const l=document.createElement("span"); l.className="fy"; l.textContent=lab; return [pv,l,nx]};
+  let ctx=[];
+  if(S.gran==="month"){const i=years.indexOf(S.year); ctx=stp(String(S.year),i<years.length-1,i>0,()=>go({year:years[i+1]}),()=>go({year:years[i-1]}),"year")}
+  if(S.gran==="day"||S.gran==="week"){const ms=[...new Set(periods(S.gran).map(p=>p.y*100+p.m))], i=ms.indexOf(S.year*100+S.mon), to=v=>go({year:Math.floor(v/100),mon:v%100});
+    ctx=stp(MN[S.mon-1]+" "+S.year,i>0,i<ms.length-1,()=>to(ms[i-1]),()=>to(ms[i+1]),"month")}
+  if(S.gran==="quarter"){const i=fys.indexOf(S.fy); ctx=stp(fyLab(S.fy),i<fys.length-1,i>0,()=>go({fy:fys[i+1]}),()=>go({fy:fys[i-1]}),"financial year")}
+  if(ctx.length){const g=document.createElement("span"); g.className="gap"; ctx.unshift(g)}
+  $("ctx").replaceChildren(...ctx);
   $("prow").replaceChildren(...rowOf(S.gran).map(p=>{const b=B(p.short,!p.off&&S.sel.includes(p.k),e=>pick(p.k,e)); if(p.off) b.disabled=true; return b}));
   $("hint").innerHTML=`${sel.length===1?sel[0].long:sel.length+" periods selected"} · <kbd>Ctrl</kbd>+click to add a period · <kbd>Shift</kbd>+click to select a range`;
 
