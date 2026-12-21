@@ -3,151 +3,95 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Exchange Revenue Tracker · preview of the new layout</title>
+<title>Exchange Revenue Tracker · preview</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600&family=Poppins:wght@400;500;600&display=swap">
 <script src="https://cdn.tailwindcss.com"></script>
-<script>tailwind.config={corePlugins:{preflight:false},theme:{extend:{fontFamily:{sans:["Poppins","Segoe UI","sans-serif"]}}}}</script>
-<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script>tailwind.config={corePlugins:{preflight:false}}</script>
 <style>
-:root{color-scheme:dark;--bg:#0C0E12;--panel:#12151c;--panel2:#171b24;--line:#222733;--line2:#353c4b;--text:#fff;--soft:#c9d0dc;--mute:#8e97a7;--blue:#4784E1;--up:#4cc38a;--down:#ff7b72;
-  --nse:#4784E1;--bse:#e0a43a;--s0:#00a888;--s1:#4784E1;--s2:#e76624;--s3:#9887ef;--s4:#d28e05;--s5:#e24d8b;--s6:#8fb3d9}
+:root{color-scheme:dark;--bg:#0C0E12;--line:#1f2430;--line2:#2c3240;--text:#f4f6fa;--soft:#c3cad6;--mute:#7f8899;--blue:#4784E1;--up:#5cc28f;--down:#ef7a72;--nse:#4784E1;--bse:#d9a441}
 *{box-sizing:border-box}
-html{background:var(--bg)}
-body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.5 Poppins,"Segoe UI",sans-serif}
-.wrapx{max-width:1240px;margin:0 auto;padding:0 24px}
-header{position:sticky;top:0;z-index:5;padding:14px 0 0;background:linear-gradient(var(--bg) 70%,rgba(12,14,18,0))}
-header .bar{background:rgba(17,17,31,.92);border:1px solid #23263b;border-radius:16px;padding:0 18px;backdrop-filter:blur(8px);box-shadow:0 10px 30px -12px rgba(0,0,0,.7)}
-.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0 10px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:12px}
-.logo{width:38px;height:38px;border-radius:10px;background:#11111F;border:1px solid #2a2f45;display:grid;place-items:center;font:italic 600 19px "Playfair Display",Georgia,serif;color:var(--blue)}
-.brand small{display:block;font:500 11px Poppins,sans-serif;letter-spacing:.14em;color:var(--blue);text-transform:uppercase}
-.brand h1{font:italic 600 25px/1.15 "Playfair Display",Georgia,serif;margin:1px 0 0}
-.brand h1 span{color:var(--blue)}
-.meta{color:var(--mute);font-size:12.5px} .meta b{color:var(--text);font-weight:500}
-.pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid var(--bse);color:var(--bse);margin-left:8px;vertical-align:2px}
-nav{display:flex;gap:4px;overflow-x:auto}
-nav button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 16px;color:#fff;background:none;font:500 13px Poppins,sans-serif;text-transform:uppercase;letter-spacing:.03em}
-nav button[aria-current=page]{color:var(--blue);border-bottom-color:var(--blue)}
-nav button:hover{color:var(--blue)}
-nav button i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}
-button{font:500 13px Poppins,"Segoe UI",sans-serif;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:7px;padding:6px 12px;cursor:pointer}
-button:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-select{font:500 13px Poppins,sans-serif;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 10px}
-/* period bar */
-.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 20px;color:var(--mute);font-size:13px}
-.toolbar .quick{margin-left:auto}
-/* month picker */
-.picker{background:#11111F;border:1px solid #23263b;border-radius:14px;padding:12px 14px;margin:16px 0 18px}
-.pk-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
-.pk-top h3{margin:0;font:500 13.5px Poppins,sans-serif} .pk-top h3 span{color:var(--mute);font-weight:400;font-size:12px;margin-left:6px}
-.quick{display:flex;gap:6px;flex-wrap:wrap} .quick button{padding:5px 11px;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;font-weight:500}
-.quick button:hover{border-color:var(--blue)}
-.fyrow{display:grid;grid-template-columns:54px 1fr;gap:8px;align-items:center;margin-top:4px}
-.fyrow b{font-size:12px;color:var(--mute);font-weight:500}
-.months{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}
-.months button{padding:5px 0;font-size:12px} .months button.soft{border-color:rgba(71,132,225,.25);border-bottom-color:rgba(71,132,225,.18);color:var(--soft);background:transparent}
-
-.months button:disabled{opacity:.25;cursor:default}
-.mode{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
-.mode{border:0;gap:6px;overflow:visible} .mode button{border-radius:7px;padding:5px 11px;font-size:12px}
-
-section{padding:0 0 40px} section[hidden]{display:none}
-.ttl{margin:4px 0 14px} .ttl h2{font:italic 600 28px/1.2 "Playfair Display",Georgia,serif;margin:0} .ttl h2 em{color:var(--blue)} .ttl p{color:var(--mute);margin:2px 0 0;font-size:13px}
-.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.card.hero{background:linear-gradient(160deg,rgba(71,132,225,.17),rgba(71,132,225,.04));border-color:rgba(71,132,225,.55)}
-.card small{display:block;color:var(--mute);font-size:12px}
-.card b{display:block;font-size:21px;font-weight:600;line-height:1.35;font-variant-numeric:tabular-nums}
-.card em{display:block;font-style:normal;font-size:12px;color:var(--mute);margin-top:2px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px 14px;margin-bottom:16px}
-.ph{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
-.ph h3{margin:0;font:500 14.5px Poppins,sans-serif} .ph span{color:var(--mute);font-size:12px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-/* market share rows */
-.ms{display:grid;gap:14px}
-.msr{display:grid;grid-template-columns:150px 1fr 120px;gap:12px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}
-.msr .nm{color:var(--soft)} .msr .nm small{display:block;color:var(--mute);font-size:11px}
-.split{height:22px;border-radius:5px;overflow:hidden;display:flex;font-size:11px;font-weight:500}
-.split i{display:flex;align-items:center;padding:0 7px;white-space:nowrap;font-style:normal;color:#0c0e12}
-.split .n{background:var(--nse)} .split .b{background:var(--bse);justify-content:flex-end}
-.msr .chg{text-align:right;font-size:12px}
-/* comparison matrix */
-.mx{overflow:auto;border:1px solid var(--line);border-radius:10px}
-.mx table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;font-size:13px}
-.mx th,.mx td{padding:7px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
-.mx thead th{font-weight:500;color:var(--soft);background:var(--panel);font-size:12.5px;position:sticky;top:0;z-index:2}
-.mx th:first-child,.mx td:first-child{position:sticky;left:0;text-align:left;background:var(--bg);box-shadow:inset -1px 0 0 var(--line2);z-index:1;min-width:230px}
-.mx thead th:first-child{background:var(--panel);z-index:3}
-.mx tr.grp td{background:var(--panel2);color:var(--blue);font-weight:500;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;text-align:left}
-.mx tr.key td{font-weight:600} .mx tr.key td:first-child{color:var(--text)}
-.mx td:first-child{color:var(--soft)} .mx td .y{display:block;font-size:11px;font-weight:400}
-.mx td:first-child small{color:var(--mute);font-size:11px;margin-left:6px}
-.mx tbody tr:hover td{background:var(--panel2)}
-.cv{overflow-x:auto;position:relative} .cv svg{display:block} .cv text{font:400 11px Poppins,sans-serif;fill:var(--mute)}
-.cv .grid{stroke:#1d222c}
-.lg{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--soft);font-size:12px;margin-bottom:6px} .lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.up{color:var(--up)} .down{color:var(--down)} .na{color:var(--mute)}
-.note{color:var(--mute);font-size:12px;margin:8px 0 0}
-.mix{display:grid;gap:10px}
-.mixr{display:grid;grid-template-columns:110px 1fr 90px 52px 70px;gap:10px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}
-.mixr .v{text-align:right;font-weight:600} .mixr .p{text-align:right;color:var(--mute)} .mixr .g{text-align:right;font-size:12px}
-.trk{height:8px;border-radius:4px;background:#1c212c;position:relative} .trk i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
-#tip{position:fixed;z-index:9;pointer-events:none;background:#1d222d;border:1px solid #39414f;border-radius:8px;padding:9px 12px;font-size:12.5px;line-height:1.6;min-width:180px}
-#tip[hidden]{display:none} #tip .r{display:flex;justify-content:space-between;gap:14px}
-/* tactile buttons: raised, with a lip that presses down on click */
-.tactile{background:linear-gradient(180deg,#5590e6 0%,#4784E1 55%,#3f78d2 100%) !important;border:1px solid #3a6fc4 !important;border-bottom:4px solid #2a589f !important;color:#fff !important;font-weight:600 !important;
-  box-shadow:0 8px 16px -8px rgba(71,132,225,.75),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .07s ease,border-bottom-width .07s ease,box-shadow .07s ease;text-shadow:0 1px 0 rgba(0,0,0,.25)}
-.tactile:hover{filter:brightness(1.07)} .tactile:active{transform:translateY(3px);border-bottom-width:1px !important;box-shadow:0 2px 6px -3px rgba(71,132,225,.6),inset 0 1px 0 rgba(255,255,255,.2)}
-.soft{background:rgba(71,132,225,.04);border:1px solid rgba(71,132,225,.55);border-bottom:3px solid rgba(71,132,225,.35);color:#9fc0f2;transition:transform .07s ease,border-bottom-width .07s ease}
-.soft:hover{background:rgba(71,132,225,.12);color:#fff} .soft:active{transform:translateY(2px);border-bottom-width:1px}
-.months button{border-radius:8px}
-.ic{width:15px;height:15px;stroke-width:2;vertical-align:-3px} .ic.sm{width:13px;height:13px}
-.kic{width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:rgba(71,132,225,.13);color:var(--blue);margin-bottom:8px}
-.info{color:var(--mute);cursor:help;margin-left:4px} .info:hover{color:var(--blue)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px} .chips span{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;background:rgba(71,132,225,.14);color:#cfe0fb;border:1px solid rgba(71,132,225,.35);border-radius:20px;padding:2px 6px 2px 10px}
-.chips button{border:0;padding:0 2px;color:#9fbbe6;line-height:1} .chips button:hover{color:#fff}
-footer{color:var(--mute);font-size:12px;border-top:1px solid var(--line);padding:14px 0 30px}
-@media(max-width:980px){.cards{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.months{grid-template-columns:repeat(6,1fr)}.msr{grid-template-columns:110px 1fr 90px}}
+html,body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.55 Poppins,"Segoe UI",sans-serif}
+.w{max-width:1120px;margin:0 auto;padding:0 28px}
+a{color:var(--blue)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+header{padding:28px 0 0}
+.kicker{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--blue)}
+h1{font:italic 600 30px/1.2 "Playfair Display",Georgia,serif;margin:4px 0 0}
+.asof{color:var(--mute);font-size:12.5px}
+.tabs{display:flex;gap:28px;border-bottom:1px solid var(--line);margin-top:22px}
+.tabs button{padding:10px 0;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500}
+.tabs button[aria-current=page]{color:var(--text);border-bottom-color:var(--text)}
+.tabs button:hover{color:var(--text)}
+.gran{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden;margin-top:22px}
+.gran button{padding:6px 16px;font-size:13px;color:var(--soft)}
+.gran button+button{border-left:1px solid var(--line2)}
+.gran button[aria-pressed=true]{background:var(--text);color:var(--bg);font-weight:500}
+.prow{display:flex;gap:6px;overflow-x:auto;padding:12px 0 6px;scrollbar-width:thin;user-select:none}
+.prow button{flex:0 0 auto;padding:5px 12px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;color:var(--soft);white-space:nowrap}
+.prow button:hover{border-color:var(--line2);color:var(--text)}
+.prow button[aria-pressed=true]{border-color:var(--blue);background:rgba(71,132,225,.15);color:#fff}
+.hint{color:var(--mute);font-size:12px} .hint kbd{font:500 11px Poppins,sans-serif;border:1px solid var(--line2);border-radius:4px;padding:0 5px;color:var(--soft)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:26px 0 34px}
+.stat{padding:16px 18px 16px 0} .stat+.stat{padding-left:18px;border-left:1px solid var(--line)}
+.stat small{display:block;color:var(--mute);font-size:12px}
+.stat b{display:block;font-size:24px;font-weight:500;letter-spacing:-.01em;font-variant-numeric:tabular-nums;margin-top:2px}
+.stat span{font-size:12px;color:var(--mute)}
+h2{font:500 15px Poppins,sans-serif;margin:0 0 4px}
+.sub{color:var(--mute);font-size:12px;margin:0 0 12px}
+.share{display:grid;gap:12px;margin-bottom:38px}
+.sh{display:grid;grid-template-columns:170px 1fr 120px;gap:14px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}
+.sh .nm{color:var(--soft)}
+.sh .bar{height:8px;background:var(--nse);border-radius:4px;position:relative;overflow:hidden}
+.sh .bar i{position:absolute;right:0;top:0;bottom:0;background:var(--bse)}
+.sh .v{text-align:right} .sh .v small{color:var(--mute);margin-left:6px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:34px 40px;margin-bottom:40px}
+.ch h3{font:500 13.5px Poppins,sans-serif;margin:0} .ch p{color:var(--mute);font-size:11.5px;margin:0 0 8px}
+.cv svg{display:block} .cv text{font:400 10.5px Poppins,sans-serif;fill:var(--mute)}
+.key2{display:flex;gap:16px;font-size:12px;color:var(--soft);margin-bottom:10px} .key2 i{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:6px}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+th,td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:500;font-size:12px;border-bottom-color:var(--line2)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:first-child{color:var(--soft)}
+tr.sec td{padding-top:20px;color:var(--mute);font-size:11px;letter-spacing:.1em;text-transform:uppercase;border-bottom:0}
+tr.key td{color:var(--text);font-weight:500}
+td .y{display:block;font-size:11px;color:var(--mute)}
+th.tot,td.tot{border-left:1px solid var(--line2)}
+.up{color:var(--up)} .down{color:var(--down)}
+#tip{position:fixed;z-index:9;pointer-events:none;background:#151922;border:1px solid var(--line2);border-radius:6px;padding:8px 11px;font-size:12px;line-height:1.6;min-width:150px}
+#tip[hidden]{display:none}
+footer{color:var(--mute);font-size:12px;border-top:1px solid var(--line);margin-top:40px;padding:16px 0 36px}
+@media(max-width:860px){.charts{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.stat:nth-child(3){padding-left:0;border-left:0}.sh{grid-template-columns:110px 1fr 100px}}
 </style>
 </head>
 <body>
-<header><div class="wrapx"><div class="bar">
-  <div class="top">
-    <div class="brand"><div class="logo">S</div><div><small>Shravas Capital · Research</small><h1>Exchange <span>revenue tracker</span><span class="pill">Preview</span></h1></div></div>
-    <div class="meta" id="asof"></div>
+<div class="w">
+<header>
+  <div class="flex justify-between items-end flex-wrap gap-2">
+    <div><div class="kicker">Shravas Capital · Research</div><h1>Exchange revenue tracker</h1></div>
+    <div class="asof" id="asof"></div>
   </div>
-  <nav id="tabs"></nav>
-</div></div></header>
-<main class="wrapx">
-  <div class="toolbar">
-    <i data-lucide="calendar-range" class="ic" style="color:var(--blue)"></i>
-    <label for="mf">From</label><select id="mf"></select><label for="mt">to</label><select id="mt"></select>
-    <div class="quick" id="quick"></div>
-  </div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
 
-  <section id="s-market">
-    <div class="ttl"><h2>Market <em>overview</em></h2><p id="m-sub"></p></div>
-    <div class="cards" id="m-cards"></div>
-    <div class="panel"><div class="ph"><h3 class="flex items-center gap-2"><i data-lucide="pie-chart" class="ic" style="color:var(--bse)"></i>Market share, NSE vs BSE</h3><span>change vs a year ago</span></div><div class="ms" id="m-share"></div></div>
-    <div class="panel"><div class="ph"><h3 class="flex items-center gap-2"><i data-lucide="bar-chart-3" class="ic" style="color:var(--blue)"></i><span id="m-ct"></span></h3><span>monthly · selected months highlighted · hover for detail</span></div>
-      <div class="quick" id="m-cm" style="margin-bottom:8px"></div><div class="lg" id="m-cl"></div><div class="cv" id="m-chart"></div></div>
-    <div class="ph" style="margin-top:6px"><h3 class="flex items-center gap-2"><i data-lucide="table-2" class="ic" style="color:var(--blue)"></i>Period by period</h3><span>₹ crore · ADTO = average daily turnover · small figure = vs a year ago</span></div>
-    <div class="mx" id="m-mx"></div>
-  </section>
+<div class="gran" id="gran"></div>
+<div class="prow" id="prow"></div>
+<div class="hint" id="hint"></div>
 
-  <section id="s-ex" hidden>
-    <div class="ttl"><h2 id="e-title"></h2><p id="e-sub"></p></div>
-    <div class="cards" id="e-cards"></div>
-    <div class="two">
-      <div class="panel"><div class="ph"><h3 class="flex items-center gap-2"><i data-lucide="layers" class="ic" style="color:var(--blue)"></i>Revenue by segment</h3><span>₹ cr · share · YoY</span></div><div class="mix" id="e-mix"></div></div>
-      <div class="panel"><div class="ph"><h3 class="flex items-center gap-2"><i data-lucide="bar-chart-3" class="ic" style="color:var(--blue)"></i><span id="e-ct"></span></h3><span>monthly, ₹ cr</span></div><div class="lg" id="e-cl"></div><div class="cv" id="e-chart"></div></div>
-    </div>
-    <div class="ph" style="margin-top:6px"><h3 class="flex items-center gap-2"><i data-lucide="table-2" class="ic" style="color:var(--blue)"></i>Period by period</h3><span>₹ crore · small figure = vs a year ago</span></div>
-    <div class="mx" id="e-mx"></div>
-  </section>
-</main>
-<footer><div class="wrapx" id="foot"></div></footer>
+<div class="stats" id="stats"></div>
+
+<div id="share-wrap"><h2>Market share</h2><p class="sub">BSE's share of NSE + BSE in the selected periods, and the change vs a year earlier</p><div class="share" id="share"></div></div>
+
+<div class="charts" id="charts"></div>
+
+<h2 id="t-title"></h2><p class="sub">ADTO = average daily turnover. Small figure = change vs the same period a year earlier.</p>
+<div class="tbl" id="tbl"></div>
+
+<footer id="foot"></footer>
+</div>
 <div id="tip" hidden></div>
 <script>
 const D = /*DATA*/null;
@@ -156,22 +100,21 @@ const toDay=s=>{const [y,m,d]=s.split("-").map(Number); return Date.UTC(y,m-1,d)
 const ymd=t=>{const x=new Date(t*DAY); return [x.getUTCFullYear(),x.getUTCMonth()+1,x.getUTCDate()]};
 const mk=(y,m,d)=>Date.UTC(y,m-1,d)/DAY;
 const nice=t=>{const [y,m,d]=ymd(t); return `${d} ${MN[m-1]} ${y}`};
-const FIRST=toDay(D.first);
 const fyLab=f=>"FY"+String(f%100).padStart(2,"0");
+const FIRST=toDay(D.first);
 
-/* ----- data: per exchange, sums over a date range ----- */
+/* ---- data ---- */
 function makeEx(key,name,rows,asof,segs,act,isDay){
-  const ASOF=toDay(asof), N=ASOF-FIRST+1, P=segs.map(()=>new Float64Array(N+1)), A=act.map(()=>new Float64Array(N+1)), TD=new Float64Array(N+1);
+  const ASOF=toDay(asof), N=ASOF-FIRST+1, P=segs.map(()=>new Float64Array(N+1)), A=act.map(()=>new Float64Array(N+1)), TD=new Float64Array(N+1), days=[];
   const rv=segs.map(()=>new Float64Array(N)), av=act.map(()=>new Float64Array(N)), dv=new Float64Array(N);
-  for(const r of rows){const i=r[0]-FIRST; if(i<0||i>=N) continue; segs.forEach((s,k)=>rv[k][i]+=r[s.i]); act.forEach((a,k)=>av[k][i]+=r[a]); if(isDay(r)) dv[i]=1}
+  for(const r of rows){const i=r[0]-FIRST; if(i<0||i>=N) continue; segs.forEach((s,k)=>rv[k][i]+=r[s.i]); act.forEach((a,k)=>av[k][i]+=r[a]); if(isDay(r)){dv[i]=1; days.push(r[0])}}
   for(let i=0;i<N;i++){segs.forEach((_,k)=>P[k][i+1]=P[k][i]+rv[k][i]); act.forEach((_,k)=>A[k][i+1]=A[k][i]+av[k][i]); TD[i+1]=TD[i]+dv[i]}
-  return {key,name,ASOF,segs,P,A,TD};
+  return {key,name,ASOF,segs,P,A,TD,days:[...new Set(days)].sort((a,b)=>a-b)};
 }
-/* activity order: cash, futures, options notional, options premium, MF orders */
+/* activity: cash, futures, options notional, options premium, MF orders */
 const EX={
-  nse:makeEx("nse","NSE",D.nse,D.nse_asof,[{n:"Options",i:3,c:"var(--s2)"},{n:"Cash",i:1,c:"var(--s0)"},{n:"Futures",i:2,c:"var(--s1)"},{n:"NSE IX",i:4,c:"var(--s3)"},
-    {n:"Mutual fund",i:7,c:"var(--s6)"},{n:"Currency",i:5,c:"var(--s4)"},{n:"Commodity",i:6,c:"var(--s5)"}],[8,9,10,11,12],r=>r[13]===1),
-  bse:makeEx("bse","BSE",D.bse,D.bse_asof,[{n:"Options",i:2,c:"var(--s2)"},{n:"Cash",i:1,c:"var(--s0)"},{n:"StAR MF",i:3,c:"var(--s6)"}],[4,5,6,7,8],r=>r[4]>0)
+  nse:makeEx("nse","NSE",D.nse,D.nse_asof,[{n:"Options",i:3},{n:"Cash",i:1},{n:"Futures",i:2},{n:"NSE IX",i:4},{n:"Mutual fund",i:7},{n:"Currency",i:5},{n:"Commodity",i:6}],[8,9,10,11,12],r=>r[13]===1),
+  bse:makeEx("bse","BSE",D.bse,D.bse_asof,[{n:"Options",i:2},{n:"Cash",i:1},{n:"StAR MF",i:3}],[4,5,6,7,8],r=>r[4]>0)
 };
 function span(ex,a,b){
   const A=Math.max(a,FIRST), B=Math.min(b,ex.ASOF), o={seg:ex.segs.map(()=>0),act:[0,0,0,0,0],tot:0,days:0};
@@ -182,180 +125,148 @@ function span(ex,a,b){
 }
 const add=(x,y)=>({seg:x.seg.map((v,i)=>v+y.seg[i]),act:x.act.map((v,i)=>v+y.act[i]),tot:x.tot+y.tot,days:x.days+y.days});
 
-/* ----- months ----- */
-const LAST=Math.max(EX.nse.ASOF,EX.bse.ASOF), [LY,LM]=ymd(LAST);
-const MONTHS=[]; {let [y,m]=ymd(FIRST); while(y<LY||(y===LY&&m<=LM)){MONTHS.push({y,m,k:`${y}-${String(m).padStart(2,"0")}`}); m++; if(m>12){m=1;y++}}}
-const mOf=k=>MONTHS.find(x=>x.k===k);
-const mRange=x=>[mk(x.y,x.m,1),Math.min(mk(x.y,x.m+1,1)-1,LAST)];
-const mLab=x=>`${MN[x.m-1]} ’${String(x.y).slice(2)}`;
-const fyOfM=x=>x.m>=4?x.y+1:x.y;
-const lastN=n=>MONTHS.slice(-n).map(x=>x.k);
-const S={tab:"market",from:lastN(3)[0],to:lastN(1)[0],yoy:true,metric:"prem"};
-try{const h=new URLSearchParams(location.hash.slice(1)); if(h.get("p")) S.tab=h.get("p"); if(mOf(h.get("f"))&&mOf(h.get("t"))){S.from=h.get("f"); S.to=h.get("t")}}catch(e){}
-Object.defineProperty(S,"sel",{get(){const [a,b]=S.from<=S.to?[S.from,S.to]:[S.to,S.from]; return MONTHS.filter(x=>x.k>=a&&x.k<=b).map(x=>x.k)}});
-
-/* a month's figures; the current month runs to the data date, and its YoY compares the same days last year */
-function mFig(ex,x,yearAgo){
-  const [a,end]=mRange(x), b=Math.min(end,ex.ASOF), full=b===mk(x.y,x.m+1,1)-1;
-  if(!yearAgo) return span(ex,a,b);
-  const ld=new Date(Date.UTC(x.y-1,x.m,0)).getUTCDate();          // days in that month last year
-  return span(ex,mk(x.y-1,x.m,1),full?mk(x.y-1,x.m,ld):mk(x.y-1,x.m,Math.min(ymd(b)[2],ld)));
+/* ---- periods: day / week / month / quarter ---- */
+const LAST=Math.max(EX.nse.ASOF,EX.bse.ASOF);
+const yback=t=>{const [y,m,d]=ymd(t); return mk(y-1,m,Math.min(d,new Date(Date.UTC(y-1,m,0)).getUTCDate()))};
+const PC={};
+function periods(g){
+  if(PC[g]) return PC[g];
+  const out=[];
+  if(g==="day"){ for(const t of EX.nse.days.slice(-90)){const [,m,d]=ymd(t); out.push({k:"d"+t,lab:`${d} ${MN[m-1]}`,long:nice(t),a:t,b:t,back:t-364})} }
+  else if(g==="week"){ let s=LAST-((new Date(LAST*DAY).getUTCDay()+6)%7); for(let i=0;i<78;i++,s-=7){const [,m,d]=ymd(s); out.unshift({k:"w"+s,lab:`${d} ${MN[m-1]}`,long:"Week of "+nice(s),a:s,b:s+6,back:s-364})} }
+  else if(g==="month"){ let [y,m]=ymd(FIRST); while(mk(y,m,1)<=LAST){const a=mk(y,m,1); out.push({k:"m"+a,lab:`${MN[m-1]} ’${String(y).slice(2)}`,long:`${MN[m-1]} ${y}`,a,b:mk(y,m+1,1)-1}); m++; if(m>12){m=1;y++}} }
+  else { let y=2022, m=4; while(mk(y,m,1)<=LAST){const a=mk(y,m,1), fy=m>=4?y+1:y, q=Math.floor(((m+8)%12)/3)+1; out.push({k:"q"+a,lab:`Q${q} ${fyLab(fy)}`,long:`Q${q} ${fyLab(fy)}`,a,b:mk(y,m+3,1)-1}); m+=3; if(m>12){m-=12;y++}} }
+  return PC[g]=out;
 }
-function selFig(ex,yearAgo){return S.sel.map(mOf).sort((p,q)=>p.k<q.k?-1:1).reduce((acc,x)=>add(acc,mFig(ex,x,yearAgo)),{seg:ex.segs.map(()=>0),act:[0,0,0,0,0],tot:0,days:0})}
+const FC=new Map();
+function fig(ex,p,old){
+  const key=ex.key+p.k+(old?1:0); if(FC.has(key)) return FC.get(key);
+  const b=Math.min(p.b,ex.ASOF); let r;
+  if(!old) r=span(ex,p.a,b);
+  else if(p.back!=null) r=span(ex,p.back,p.back+(b-p.a));
+  else r=span(ex,yback(p.a),b===p.b?yback(p.b+1)-1:yback(b));
+  FC.set(key,r); return r;
+}
 
-/* ----- formatting ----- */
-const f2=v=>v==null||!isFinite(v)?"–":v.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+/* ---- state ---- */
+const DEF={day:1,week:1,month:1,quarter:1};
+const S={tab:"market",gran:"month",sel:null};
+try{const h=new URLSearchParams(location.hash.slice(1)); if(["market","nse","bse"].includes(h.get("p"))) S.tab=h.get("p"); if(DEF[h.get("g")]) S.gran=h.get("g"); if(h.get("s")) S.sel=h.get("s").split(",")}catch(e){}
+function setHash(){history.replaceState(null,"","#"+new URLSearchParams({p:S.tab,g:S.gran,s:S.sel.join(",")}).toString())}
+function go(ch){Object.assign(S,ch); setHash(); render()}
+/* click = just that period; Ctrl (or Cmd) + click = add or remove it from the selection */
+function pick(k,e){
+  if(e&&(e.ctrlKey||e.metaKey)){const s=S.sel.includes(k)?S.sel.filter(z=>z!==k):[...S.sel,k]; if(s.length) go({sel:s})}
+  else go({sel:[k]});
+}
+
+/* ---- formatting ---- */
 const f0=v=>v==null||!isFinite(v)?"–":Math.round(v).toLocaleString("en-IN");
+const f2=v=>v==null||!isFinite(v)?"–":v.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const fp=(v,d=1)=>v==null||!isFinite(v)?"–":v.toFixed(d)+"%";
-const big=v=>v==null||!isFinite(v)?"–":v>=1e7?(v/1e7).toLocaleString("en-IN",{maximumFractionDigits:2})+" cr":v>=1e5?(v/1e5).toLocaleString("en-IN",{maximumFractionDigits:1})+" L":f0(v);
+const lakh=v=>v==null||!isFinite(v)?"–":(v/1e5).toLocaleString("en-IN",{maximumFractionDigits:1})+" L";
 const gr=(c,o)=>c==null||o==null||!(o>0)?null:(c/o-1)*100;
-function G(v,unit="%"){if(v==null||!isFinite(v)) return '<span class="na">n.a.</span>'; const r=Math.abs(v).toFixed(1); return r==="0.0"?"0.0"+unit:`<span class="${v>0?"up":"down"}">${v>0?"▲ +":"▼ −"}${r}${unit==="pp"?" pp":"%"}</span>`}
+const G=(v,pp)=>v==null||!isFinite(v)?"–":`<span class="${v>=0?"up":"down"}">${v>=0?"+":"−"}${Math.abs(v).toFixed(1)}${pp?" pp":"%"}</span>`;
 const ad=(x,k)=>x.days?x.act[k]/x.days:null;
 const prem=x=>x.act[2]>0?x.act[3]/x.act[2]*100:null;
 const shr=(b,n)=>b+n>0?b/(b+n)*100:null;
-const btn=(label,on,fn,attr="aria-pressed")=>{const b=document.createElement("button"); b.innerHTML=label; b.setAttribute(attr,attr==="aria-current"?(on?"page":"false"):!!on); b.onclick=fn;
-  if(attr==="aria-pressed") b.classList.add(on?"tactile":"soft"); return b};
-const icon=(n,cls="ic sm")=>`<i data-lucide="${n}" class="${cls}"></i>`;
-function setHash(){history.replaceState(null,"","#"+new URLSearchParams({p:S.tab,f:S.from,t:S.to}).toString())}
-function go(ch){Object.assign(S,ch); setHash(); render()}
+const B=(label,on,fn,attr="aria-pressed")=>{const b=document.createElement("button"); b.textContent=label; b.setAttribute(attr,attr==="aria-current"?(on?"page":"false"):String(!!on)); b.onclick=fn; return b};
 
-/* ----- month picker ----- */
-function picker(){
-  const opts=sel=>[...MONTHS].reverse().map(x=>`<option value="${x.k}"${x.k===sel?" selected":""}>${MN[x.m-1]} ${x.y}</option>`).join("");
-  $("mf").innerHTML=opts(S.from); $("mt").innerHTML=opts(S.to);
-  $("mf").onchange=e=>go({from:e.target.value}); $("mt").onchange=e=>go({to:e.target.value});
-  const fy=fyOfM(MONTHS.at(-1)), fyFirst=MONTHS.find(x=>fyOfM(x)===fy).k, cur=S.sel;
-  const Q=[["3M",lastN(3)],["6M",lastN(6)],["12M",lastN(12)],[fyLab(fy),MONTHS.filter(x=>fyOfM(x)===fy).map(x=>x.k)]];
-  $("quick").replaceChildren(...Q.map(([l,ks])=>btn(l,cur.length===ks.length&&cur[0]===ks[0]&&cur.at(-1)===ks.at(-1),()=>go({from:ks[0],to:ks.at(-1)}))));
-}
-
-/* ----- plain-English notes shown on hover ----- */
-const GLOSS=[["Premium %","Options premium turnover divided by options notional turnover: how much premium changes hands per unit of notional."],
-  ["Premium ADTO","Average daily options premium turnover, ₹ crore. Exchange options fees are charged on premium, so this drives most revenue."],
-  ["Notional ADTO","Average daily options notional turnover (strike × lot size × contracts)."],
-  ["share","BSE as a % of NSE + BSE combined for that measure."],["ADTO","Average daily turnover over the month's trading days, ₹ crore."],
-  ["per ₹ cr of premium","Revenue the exchange earns per ₹1 crore of options premium traded (both sides)."],
-  ["Revenue a day","Transaction revenue divided by trading days."],["orders a day","Average mutual fund orders (subscriptions + redemptions) per trading day."]];
-/* ----- comparison matrix ----- */
-function matrix(el,rows){
-  const ms=S.sel.map(mOf), multi=ms.length>1, Z=ex=>({seg:ex.segs.map(()=>0),act:[0,0,0,0,0],tot:0,days:0});
-  const by=ms.length<=12?"m":ms.length<=36?"q":"y", groups=[];
-  for(const x of ms){const f=fyOfM(x), key=by==="m"?x.k:by==="q"?f+"Q"+(Math.floor(((x.m+8)%12)/3)+1):String(f);
-    const lab=by==="m"?mLab(x):by==="q"?`Q${Math.floor(((x.m+8)%12)/3)+1} ${fyLab(f)}`:fyLab(f);
-    if(!groups.length||groups.at(-1).key!==key) groups.push({key,lab,ms:[]}); groups.at(-1).ms.push(x)}
-  const cols=groups.map(g=>({lab:g.lab,get:ex=>g.ms.reduce((a,x)=>add(a,mFig(ex,x,false)),Z(ex)),old:ex=>g.ms.reduce((a,x)=>add(a,mFig(ex,x,true)),Z(ex))}));
-  if(cols.length>1) cols.push({lab:"Total",get:ex=>selFig(ex,false),old:ex=>selFig(ex,true),tot:true});
-  let h=`<table><thead><tr><th>Metric</th>${cols.map(c=>`<th${c.tot?' style="border-left:1px solid var(--line2)"':""}>${c.lab}</th>`).join("")}</tr></thead><tbody>`;
-  const cache=new Map(); const F=(c,ex,old)=>{const k=cols.indexOf(c)+ex.key+old; if(!cache.has(k)) cache.set(k,old?c.old(ex):c.get(ex)); return cache.get(k)};
-  for(const r of rows){
-    if(r.grp){h+=`<tr class="grp"><td colspan="${cols.length+1}">${r.grp}</td></tr>`; continue}
-    const tipx=GLOSS.find(([w])=>r.n.includes(w)); 
-    h+=`<tr class="${r.key?"key":""}"><td>${r.n}${r.u?`<small>${r.u}</small>`:""}${tipx?`<span class="info" title="${tipx[1]}">${icon("info","ic sm")}</span>`:""}</td>`;
-    for(const c of cols){const v=r.v(x=>F(c,x,false)), o=r.v(x=>F(c,x,true));
-      const y=S.yoy?`<span class="y">${r.pp?G(v!=null&&o!=null?v-o:null,"pp"):G(gr(v,o))}</span>`:"";
-      h+=`<td${c.tot?' style="border-left:1px solid var(--line2)"':""}>${r.f(v)}${y}</td>`}
-    h+="</tr>";
-  }
-  el.innerHTML=h+"</tbody></table>";
-}
-
-/* ----- monthly bar chart (last 24 months) ----- */
-const tip=$("tip");
-function bars(el,series,stacked,fmt,line){
-  const ms=MONTHS.slice(-24), W=Math.max(el.clientWidth||900,600), H=250, L=58, R=line?48:12, T=12, B=28, cw=(W-L-R)/ms.length;
-  const vals=ms.map(x=>series.map(s=>s.v(x)||0)), mx=Math.max(...vals.map(v=>stacked?v.reduce((a,b)=>a+b,0):Math.max(...v)))*1.08||1;
-  const y=v=>T+(H-T-B)*(1-v/mx);
-  let s=`<svg width="${W}" height="${H}">`;
-  for(let i=0;i<=4;i++){const v=mx*i/4; s+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`}
-  ms.forEach((x,i)=>{const on=S.sel.includes(x.k), x0=L+i*cw+cw*.14, bw=cw*.72; let acc=0;
-    s+=`<g class="b" data-i="${i}" opacity="${on?1:.38}">`;
-    series.forEach((se,k)=>{const v=vals[i][k]; if(stacked){s+=`<rect x="${x0}" y="${y(acc+v)}" width="${bw}" height="${y(acc)-y(acc+v)}" fill="${se.c}"/>`; acc+=v}
-      else {const w=bw/series.length; s+=`<rect x="${x0+k*w}" y="${y(v)}" width="${w-1}" height="${y(0)-y(v)}" fill="${se.c}" rx="1"/>`}});
-    s+=`<rect x="${L+i*cw}" y="${T}" width="${cw}" height="${H-T-B}" fill="transparent"/></g>`;
-    if(i%2===(ms.length-1)%2) s+=`<text x="${L+i*cw+cw/2}" y="${H-10}" text-anchor="middle"${on?' style="fill:#fff"':""}>${mLab(x)}</text>`});
-  if(line){const lv=ms.map(x=>line.v(x)), lm=Math.max(...lv.filter(v=>v!=null))*1.15||1, ly=v=>T+(H-T-B)*(1-v/lm);
-    s+=`<polyline fill="none" stroke="${line.c}" stroke-width="2" points="${lv.map((v,i)=>v==null?"":`${L+i*cw+cw/2},${ly(v)}`).join(" ")}"/>`;
-    lv.forEach((v,i)=>{if(v!=null) s+=`<circle cx="${L+i*cw+cw/2}" cy="${ly(v)}" r="2.6" fill="${line.c}"/>`});
-    for(let i=0;i<=4;i++){const v=lm*i/4; s+=`<text x="${W-R+6}" y="${ly(v)+4}" style="fill:${line.c}">${v.toFixed(0)}%</text>`}}
-  el.innerHTML=s+"</svg>";
-  el.querySelectorAll("g.b").forEach(g=>{g.onmousemove=e=>{const x=ms[+g.dataset.i];
-    tip.innerHTML=`<b>${mLab(x)}</b>`+series.map(se=>`<div class="r"><span>${se.n}</span><span>${fmt(se.v(x)||0)}</span></div>`).join("")+(line?`<div class="r"><span>${line.n}</span><span>${fp(line.v(x))}</span></div>`:"");
-    tip.hidden=false; tip.style.left=Math.min(e.clientX+14,innerWidth-230)+"px"; tip.style.top=(e.clientY+14)+"px"}; g.onmouseleave=()=>tip.hidden=true});
-}
-const legend=(el,items)=>el.innerHTML=items.map(([n,c,ln])=>`<span><i style="background:${c};${ln?"height:3px;vertical-align:3px":""}"></i>${n}</span>`).join("");
-
-/* ----- market screen ----- */
-function market(){
-  const n=selFig(EX.nse,false), b=selFig(EX.bse,false), no=selFig(EX.nse,true), bo=selFig(EX.bse,true);
-  $("m-sub").textContent=`${mLab(mOf(S.sel[0]))} to ${mLab(mOf(S.sel.at(-1)))} · ${n.days} trading days · growth is vs the same period a year earlier`;
-  const C=[["NSE revenue",`₹${f0(n.tot)} cr`,`${G(gr(n.tot,no.tot))} YoY`],["BSE revenue",`₹${f0(b.tot)} cr`,`${G(gr(b.tot,bo.tot))} YoY`],
-    ["Options premium ADTO",`₹${f0(ad(n,3)+ad(b,3))} cr`,`NSE ${f0(ad(n,3))} · BSE ${f0(ad(b,3))}`],
-    ["BSE share of options premium",fp(shr(b.act[3],n.act[3])),`${G(shr(b.act[3],n.act[3])-shr(bo.act[3],no.act[3]),"pp")} vs a year ago`]];
-  $("m-cards").innerHTML=C.map(([t,v,e])=>`<div class="card"><small>${t}</small><b>${v}</b><em>${e}</em></div>`).join("");
-  const R=[["Options premium","ADTO ₹ cr",ad(n,3),ad(b,3),shr(b.act[3],n.act[3]),shr(bo.act[3],no.act[3]),f0],
-    ["Options notional","ADTO ₹ lakh cr",ad(n,2)/1e5,ad(b,2)/1e5,shr(b.act[2],n.act[2]),shr(bo.act[2],no.act[2]),v=>f2(v)],
-    ["Cash","ADTO ₹ cr",ad(n,0),ad(b,0),shr(b.act[0],n.act[0]),shr(bo.act[0],no.act[0]),f0],
-    ["Revenue","₹ cr",n.tot,b.tot,shr(b.tot,n.tot),shr(bo.tot,no.tot),f0]];
-  $("m-share").innerHTML=R.map(([nm,u,nv,bv,s,so,f])=>`<div class="msr"><div class="nm">${nm}<small>${u}: NSE ${f(nv)} · BSE ${f(bv)}</small></div>
-    <div class="split"><i class="n" style="width:${100-(s||0)}%">${100-(s||0)>14?"NSE "+fp(100-(s||0),0):""}</i><i class="b" style="width:${s||0}%">${(s||0)>9?"BSE "+fp(s,0):""}</i></div>
-    <div class="chg">BSE ${fp(s)}<br>${G(s!=null&&so!=null?s-so:null,"pp")}</div></div>`).join("")+
-    `<p class="note">Premium is ${fp(prem(n),2)} of notional at NSE and ${fp(prem(b),2)} at BSE, which is why BSE's notional share is higher than its premium share. Fees are charged on premium.</p>`;
-  const M={prem:["Options premium ADTO, with BSE share",[{n:"NSE",c:"var(--nse)",v:x=>ad(mFig(EX.nse,x),3)},{n:"BSE",c:"var(--bse)",v:x=>ad(mFig(EX.bse,x),3)}],
-      {n:"BSE share",c:"#fff",v:x=>shr(mFig(EX.bse,x).act[3],mFig(EX.nse,x).act[3])},f0],
-    rev:["Transaction revenue, with BSE share",[{n:"NSE",c:"var(--nse)",v:x=>mFig(EX.nse,x).tot},{n:"BSE",c:"var(--bse)",v:x=>mFig(EX.bse,x).tot}],
-      {n:"BSE share",c:"#fff",v:x=>shr(mFig(EX.bse,x).tot,mFig(EX.nse,x).tot)},f0],
-  };
-  const [t,ser,ln,fmt]=M[S.metric]; $("m-ct").textContent=t;
-  $("m-cm").replaceChildren(...[["prem","Options premium"],["rev","Revenue"]].map(([k,l])=>btn(l,S.metric===k,()=>go({metric:k}))));
-  legend($("m-cl"),[...ser.map(s=>[s.n,s.c]),...(ln?[[ln.n+" (right axis)",ln.c,1]]:[])]);
-  bars($("m-chart"),ser,false,fmt,ln);
-  const N=g=>g(EX.nse), Bx=g=>g(EX.bse);
-  matrix($("m-mx"),[
-    {n:"Revenue, NSE",key:1,v:g=>N(g).tot,f:f0},{n:"Revenue, BSE",key:1,v:g=>Bx(g).tot,f:f0},
-    {n:"Premium ADTO, NSE",v:g=>ad(N(g),3),f:f0},{n:"Premium ADTO, BSE",v:g=>ad(Bx(g),3),f:f0},
-    {n:"BSE share of premium",u:"%",pp:1,v:g=>shr(Bx(g).act[3],N(g).act[3]),f:fp},
-    {n:"Premium % of notional, NSE",u:"%",pp:1,v:g=>prem(N(g)),f:v=>fp(v,3)},{n:"Premium % of notional, BSE",u:"%",pp:1,v:g=>prem(Bx(g)),f:v=>fp(v,3)},
-    {n:"Cash ADTO, NSE",v:g=>ad(N(g),0),f:f0},{n:"Cash ADTO, BSE",v:g=>ad(Bx(g),0),f:f0},
-    {n:"MF orders a day, NSE",v:g=>ad(N(g),4),f:big},{n:"MF orders a day, BSE",v:g=>ad(Bx(g),4),f:big}]);
-}
-
-/* ----- exchange screen ----- */
-function exScreen(ex){
-  const x=selFig(ex,false), o=selFig(ex,true), isN=ex.key==="nse";
-  $("e-title").innerHTML=`<em style="color:var(--${ex.key})">${ex.name}</em>`;
-  $("e-sub").textContent=`${mLab(mOf(S.sel[0]))} to ${mLab(mOf(S.sel.at(-1)))} · ${x.days} trading days · data to ${nice(ex.ASOF)}`;
-  const C=[["Transaction revenue",`₹${f0(x.tot)} cr`,`${G(gr(x.tot,o.tot))} YoY`,1],["Revenue a day",`₹${f2(x.tot/Math.max(x.days,1))} cr`,`${G(gr(x.tot/x.days,o.tot/o.days))} YoY`],
-    ["Options premium ADTO",`₹${f0(ad(x,3))} cr`,`${G(gr(ad(x,3),ad(o,3)))} YoY`],["Premium % of notional",fp(prem(x),3),`${G(prem(x)-prem(o),"pp")} vs a year ago`],
-    ["Cash ADTO",`₹${f0(ad(x,0))} cr`,`${G(gr(ad(x,0),ad(o,0)))} YoY`]];
-  $("e-cards").innerHTML=C.slice(0,4).map(([t,v,e])=>`<div class="card"><small>${t}</small><b>${v}</b><em>${e}</em></div>`).join("");
-  const mxv=Math.max(...x.seg);
-  $("e-mix").innerHTML=ex.segs.map((s,k)=>`<div class="mixr"><span>${s.n}</span><div class="trk"><i style="width:${x.seg[k]/mxv*100}%;background:${s.c}"></i></div><span class="v">${f2(x.seg[k])}</span><span class="p">${fp(x.tot?x.seg[k]/x.tot*100:0,0)}</span><span class="g">${G(gr(x.seg[k],o.seg[k]))}</span></div>`).join("");
-  $("e-ct").textContent=`${ex.name} revenue by month`;
-  const ser=ex.segs.slice(0,isN?3:3).map((s,k)=>({n:s.n,c:s.c,v:m=>mFig(ex,m).seg[k]}));
-  if(isN) ser.push({n:"Other",c:"var(--s3)",v:m=>{const f=mFig(ex,m); return f.seg.slice(3).reduce((a,b)=>a+b,0)}});
-  legend($("e-cl"),ser.map(s=>[s.n,s.c])); bars($("e-chart"),ser,true,f0,null);
-  const E=g=>g(ex), seg=k=>({n:ex.segs[k].n,v:g=>E(g).seg[k],f:f2});
-  matrix($("e-mx"),[
-    {n:"Transaction revenue",key:1,v:g=>E(g).tot,f:f2},...ex.segs.map((_,k)=>seg(k)),
-    {n:"Revenue a day",v:g=>E(g).days?E(g).tot/E(g).days:null,f:f2},
-    {n:"Premium ADTO",key:1,v:g=>ad(E(g),3),f:f0},{n:"Notional ADTO",u:"₹ lakh cr",v:g=>ad(E(g),2)/1e5,f:f2},
-    {n:"Premium % of notional",u:"%",pp:1,v:g=>prem(E(g)),f:v=>fp(v,3)},
-    {n:"Options revenue per ₹ cr of premium",u:"₹",v:g=>E(g).act[3]?E(g).seg[0]*1e7/E(g).act[3]:null,f:f0},
-    {n:"Cash ADTO",v:g=>ad(E(g),0),f:f0},{n:"Equity futures ADTO",v:g=>ad(E(g),1),f:f0},
-    {n:"MF orders a day",v:g=>ad(E(g),4),f:big},
-    {n:"Trading days",v:g=>E(g).days,f:f0}]);
-}
-
+/* ---- render ---- */
 function render(){
-  $("tabs").replaceChildren(...[["market","Market overview","layout-dashboard",""],["nse","NSE","building-2","var(--nse)"],["bse","BSE","landmark","var(--bse)"]].map(([k,v,ic,c])=>btn(`<span class="inline-flex items-center gap-2"><i data-lucide="${ic}" class="ic" style="${c?"color:"+c:""}"></i>${v}</span>`,S.tab===k,()=>go({tab:k}),"aria-current")));
-  $("asof").innerHTML=`NSE to <b>${nice(EX.nse.ASOF)}</b> · BSE to <b>${nice(EX.bse.ASOF)}</b>`;
-  picker();
-  $("s-market").hidden=S.tab!=="market"; $("s-ex").hidden=S.tab==="market";
-  if(S.tab==="market") market(); else exScreen(EX[S.tab]);
-  if(window.lucide) lucide.createIcons();
+  const P=periods(S.gran), keys=new Set(P.map(p=>p.k));
+  S.sel=(S.sel||[]).filter(k=>keys.has(k)); if(!S.sel.length) S.sel=[P.at(-1).k];
+  const sel=P.filter(p=>S.sel.includes(p.k)), isM=S.tab==="market";
+  $("asof").textContent=`Data to ${nice(EX.nse.ASOF)} (NSE) · ${nice(EX.bse.ASOF)} (BSE)`;
+  $("tabs").replaceChildren(...[["market","Market"],["nse","NSE"],["bse","BSE"]].map(([k,l])=>B(l,S.tab===k,()=>go({tab:k}),"aria-current")));
+  $("gran").replaceChildren(...[["day","Day"],["week","Week"],["month","Month"],["quarter","Quarter"]].map(([k,l])=>B(l,S.gran===k,()=>go({gran:k,sel:null}))));
+  $("prow").replaceChildren(...P.map(p=>B(p.lab,S.sel.includes(p.k),e=>pick(p.k,e))));
+  const lastSel=$("prow").querySelector("[aria-pressed=true]:last-of-type"); $("prow").scrollLeft=$("prow").scrollWidth;
+  $("hint").innerHTML=`${sel.length===1?sel[0].long:sel.length+" periods selected"} · hold <kbd>Ctrl</kbd> and click to select more than one`;
+
+  const Z=ex=>({seg:ex.segs.map(()=>0),act:[0,0,0,0,0],tot:0,days:0});
+  const sum=(ex,old)=>sel.reduce((a,p)=>add(a,fig(ex,p,old)),Z(ex));
+  const n=sum(EX.nse), b=sum(EX.bse), no=sum(EX.nse,1), bo=sum(EX.bse,1);
+  const st=isM
+    ?[["NSE revenue","₹"+f0(n.tot)+" cr",G(gr(n.tot,no.tot))],["BSE revenue","₹"+f0(b.tot)+" cr",G(gr(b.tot,bo.tot))],
+      ["Options premium ADTO","₹"+f0(ad(n,3)+ad(b,3))+" cr",G(gr(ad(n,3)+ad(b,3),ad(no,3)+ad(bo,3)))],["BSE share of premium",fp(shr(b.act[3],n.act[3])),G(shr(b.act[3],n.act[3])-shr(bo.act[3],no.act[3]),1)]]
+    :(()=>{const x=S.tab==="nse"?n:b, o=S.tab==="nse"?no:bo; return [["Revenue","₹"+f0(x.tot)+" cr",G(gr(x.tot,o.tot))],["Revenue a day","₹"+f2(x.tot/x.days)+" cr",G(gr(x.tot/x.days,o.tot/o.days))],
+      ["Options premium ADTO","₹"+f0(ad(x,3))+" cr",G(gr(ad(x,3),ad(o,3)))],["Premium % of notional",fp(prem(x),3),G(prem(x)-prem(o),1)]]})();
+  $("stats").innerHTML=st.map(([l,v,g])=>`<div class="stat"><small>${l}</small><b>${v}</b><span>${g} vs a year ago</span></div>`).join("");
+
+  /* market share */
+  $("share-wrap").hidden=!isM;
+  if(isM){ const R=[["Options premium",3],["Options notional",2],["Cash",0],["Equity futures",1],["Mutual fund orders",4],["Transaction revenue",-1]];
+    $("share").innerHTML=R.map(([l,k])=>{const s=k<0?shr(b.tot,n.tot):shr(b.act[k],n.act[k]), so=k<0?shr(bo.tot,no.tot):shr(bo.act[k],no.act[k]);
+      return `<div class="sh"><span class="nm">${l}</span><div class="bar"><i style="width:${s||0}%"></i></div><span class="v">${fp(s)}<small>${G(s!=null&&so!=null?s-so:null,1)}</small></span></div>`}).join("")+
+      `<div class="key2" style="margin:2px 0 0"><span><i style="background:var(--nse)"></i>NSE</span><span><i style="background:var(--bse)"></i>BSE</span></div>`; }
+
+  charts(P);
+
+  /* table: one column per selected period, plus total */
+  const cols=sel.map(p=>({lab:p.lab,cur:ex=>fig(ex,p),old:ex=>fig(ex,p,1)}));
+  if(cols.length>1) cols.push({lab:"Total",tot:1,cur:ex=>sum(ex),old:ex=>sum(ex,1)});
+  const cache=new Map(), F=(c,ex,o)=>{const k=cols.indexOf(c)+ex.key+o; if(!cache.has(k)) cache.set(k,o?c.old(ex):c.cur(ex)); return cache.get(k)};
+  const N=g=>g(EX.nse), Bx=g=>g(EX.bse);
+  let rows;
+  if(isM) rows=[
+    {sec:"Revenue, ₹ cr"},{n:"NSE",key:1,v:g=>N(g).tot,f:f0},{n:"BSE",key:1,v:g=>Bx(g).tot,f:f0},{n:"BSE share",pp:1,v:g=>shr(Bx(g).tot,N(g).tot),f:fp},
+    {sec:"Options premium ADTO, ₹ cr"},{n:"NSE",v:g=>ad(N(g),3),f:f0},{n:"BSE",v:g=>ad(Bx(g),3),f:f0},{n:"BSE share",pp:1,v:g=>shr(Bx(g).act[3],N(g).act[3]),f:fp},
+    {sec:"Options notional ADTO, ₹ lakh cr"},{n:"NSE",v:g=>ad(N(g),2)/1e5,f:f2},{n:"BSE",v:g=>ad(Bx(g),2)/1e5,f:f2},{n:"BSE share",pp:1,v:g=>shr(Bx(g).act[2],N(g).act[2]),f:fp},
+    {sec:"Premium as % of notional"},{n:"NSE",pp:1,v:g=>prem(N(g)),f:v=>fp(v,3)},{n:"BSE",pp:1,v:g=>prem(Bx(g)),f:v=>fp(v,3)},
+    {sec:"Cash ADTO, ₹ cr"},{n:"NSE",v:g=>ad(N(g),0),f:f0},{n:"BSE",v:g=>ad(Bx(g),0),f:f0},{n:"BSE share",pp:1,v:g=>shr(Bx(g).act[0],N(g).act[0]),f:fp},
+    {sec:"Mutual fund orders a day"},{n:"NSE",v:g=>ad(N(g),4),f:lakh},{n:"BSE StAR MF",v:g=>ad(Bx(g),4),f:lakh},{n:"BSE share",pp:1,v:g=>shr(Bx(g).act[4],N(g).act[4]),f:fp},
+    {sec:"Trading days"},{n:"Days",v:g=>N(g).days,f:f0,noy:1}];
+  else { const ex=EX[S.tab], E=g=>g(ex); rows=[
+    {sec:"Revenue, ₹ cr"},{n:"Total",key:1,v:g=>E(g).tot,f:f0},...ex.segs.map((s,k)=>({n:s.n,v:g=>E(g).seg[k],f:k<3?f0:f2})),
+    {sec:"Options"},{n:"Premium ADTO, ₹ cr",v:g=>ad(E(g),3),f:f0},{n:"Notional ADTO, ₹ lakh cr",v:g=>ad(E(g),2)/1e5,f:f2},{n:"Premium % of notional",pp:1,v:g=>prem(E(g)),f:v=>fp(v,3)},
+    {sec:"Cash and futures"},{n:"Cash ADTO, ₹ cr",v:g=>ad(E(g),0),f:f0},{n:"Futures ADTO, ₹ cr",v:g=>ad(E(g),1),f:f0},
+    {sec:"Mutual fund"},{n:"Orders a day",v:g=>ad(E(g),4),f:lakh},
+    {sec:"Trading days"},{n:"Days",v:g=>E(g).days,f:f0,noy:1}] }
+  $("t-title").textContent=isM?"NSE and BSE, period by period":EX[S.tab].name+", period by period";
+  let h=`<table><thead><tr><th></th>${cols.map(c=>`<th class="${c.tot?"tot":""}">${c.lab}</th>`).join("")}</tr></thead><tbody>`;
+  for(const r of rows){
+    if(r.sec){h+=`<tr class="sec"><td colspan="${cols.length+1}">${r.sec}</td></tr>`; continue}
+    h+=`<tr class="${r.key?"key":""}"><td>${r.n}</td>`+cols.map(c=>{const v=r.v(x=>F(c,x,0)), o=r.v(x=>F(c,x,1));
+      return `<td class="${c.tot?"tot":""}">${r.f(v)}${r.noy?"":`<span class="y">${r.pp?G(v!=null&&o!=null?v-o:null,1):G(gr(v,o))}</span>`}</td>`}).join("")+"</tr>";
+  }
+  $("tbl").innerHTML=h+"</tbody></table>";
 }
-$("foot").innerHTML=`Preview of the new layout, built from the same data as the <a href="./" style="color:var(--blue)">current site</a>. Built ${D.built}. Estimates of transaction-charge revenue from daily exchange turnover × charge rates.`;
-addEventListener("resize",()=>render());
+
+/* ---- charts: each measure in its own chart; every period in the row, selected ones solid ---- */
+function charts(P){
+  const ps=P.slice(-30), isM=S.tab==="market", ex=EX[S.tab];
+  const pair=(fn)=>isM?[["NSE","var(--nse)",p=>fn(fig(EX.nse,p))],["BSE","var(--bse)",p=>fn(fig(EX.bse,p))]]:[[ex.name,`var(--${S.tab})`,p=>fn(fig(ex,p))]];
+  const defs=[
+    ["Options premium ADTO","₹ crore a day",pair(x=>ad(x,3)),f0],
+    ["Options notional ADTO","₹ lakh crore a day",pair(x=>ad(x,2)/1e5),v=>v.toFixed(0)],
+    ["Premium as % of notional","options premium ÷ notional turnover",pair(prem),v=>v.toFixed(2)+"%"],
+    isM?["BSE market share","% of NSE + BSE",[["Premium","var(--bse)",p=>shr(fig(EX.bse,p).act[3],fig(EX.nse,p).act[3])],["Notional","#8fb3d9",p=>shr(fig(EX.bse,p).act[2],fig(EX.nse,p).act[2])],["Revenue","#9887ef",p=>shr(fig(EX.bse,p).tot,fig(EX.nse,p).tot)]],v=>v.toFixed(0)+"%",1]
+       :["Transaction revenue","₹ crore",pair(x=>x.tot),f0]];
+  const box=$("charts"); box.innerHTML=defs.map((d,i)=>`<div class="ch"><h3>${d[0]}</h3><p>${d[1]}</p><div class="key2">${d[2].length>1?d[2].map(([l,c])=>`<span><i style="background:${c}"></i>${l}</span>`).join(""):""}</div><div class="cv" id="cv${i}"></div></div>`).join("");
+  defs.forEach((d,i)=>draw($("cv"+i),ps,d[2],d[3],d[4]));
+}
+function draw(el,ps,ser,fmt,line){
+  const W=Math.max(el.clientWidth||520,300), H=180, L=50, R=6, T=8, Bt=24, cw=(W-L-R)/ps.length;
+  const vals=ps.map(p=>ser.map(s=>s[2](p))), fl=vals.flat().filter(v=>v!=null&&isFinite(v));
+  const mx=Math.max(...fl)*1.1||1, mn=line?Math.max(0,Math.min(...fl)*0.85):0, y=v=>T+(H-T-Bt)*(1-(v-mn)/(mx-mn));
+  let s=`<svg width="${W}" height="${H}">`;
+  for(let i=0;i<=3;i++){const v=mn+(mx-mn)*i/3; s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#1a1f29"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`}
+  ps.forEach((p,i)=>{const on=S.sel.includes(p.k);
+    if(on) s+=`<rect x="${L+i*cw}" y="${T}" width="${cw}" height="${H-T-Bt}" fill="rgba(71,132,225,.10)"/>`;
+    if(!line){const bw=cw*.72/ser.length; ser.forEach(([,c],k)=>{const v=vals[i][k]; if(v==null||!isFinite(v)) return; s+=`<rect x="${L+i*cw+cw*.14+k*bw}" y="${y(v)}" width="${Math.max(bw-1,1)}" height="${y(mn)-y(v)}" fill="${c}" opacity="${on?1:.45}"/>`})}
+    const step=Math.ceil(ps.length/6); if((ps.length-1-i)%step===0) s+=`<text x="${L+i*cw+cw/2}" y="${H-7}" text-anchor="middle"${on?' style="fill:#fff"':""}>${p.lab}</text>`});
+  if(line) ser.forEach(([,c],k)=>{s+=`<polyline fill="none" stroke="${c}" stroke-width="1.8" points="${vals.map((v,i)=>v==null||!isFinite(v[k])?"":`${L+i*cw+cw/2},${y(v[k])}`).join(" ")}"/>`});
+  ps.forEach((p,i)=>s+=`<rect class="hit" data-i="${i}" x="${L+i*cw}" y="${T}" width="${cw}" height="${H-T-Bt}" fill="transparent" style="cursor:pointer"/>`);
+  el.innerHTML=s+"</svg>";
+  const tip=$("tip");
+  el.querySelectorAll(".hit").forEach(r=>{const i=+r.dataset.i;
+    r.onmousemove=e=>{tip.innerHTML=`<div style="color:#fff">${ps[i].long}</div>`+ser.map(([l],k)=>`<div class="flex justify-between gap-4"><span>${l}</span><span>${vals[i][k]==null?"–":fmt(vals[i][k])}</span></div>`).join("");
+      tip.hidden=false; tip.style.left=Math.min(e.clientX+12,innerWidth-190)+"px"; tip.style.top=(e.clientY+12)+"px"};
+    r.onmouseleave=()=>tip.hidden=true; r.onclick=e=>pick(ps[i].k,e)});
+}
+$("foot").innerHTML=`Estimated transaction-charge revenue from daily exchange turnover × charge rates. Built ${D.built}. Preview of the new layout; the <a href="./">current site</a> is unchanged.`;
+let rt; addEventListener("resize",()=>{clearTimeout(rt); rt=setTimeout(render,150)});
 render();
 </script>
 </body>
