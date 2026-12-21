@@ -1,0 +1,25 @@
+{
+  "bse": {
+    "cash_per_cr": {
+      "cash_375": 375,
+      "cash_275": 275,
+      "cash_10000": 10000,
+      "cash_100000": 100000
+    },
+    "sides": 2,
+    "opt_per_cr_prem": 3353.22,
+    "_opt_note": "FY27 Sensex/Bankex options rate back-solved to BSE's reported H1 FY27 (published rate 3,250)."
+  },
+  "nse": {
+    "cash": 306.99,
+    "fut": 182.99,
+    "opt": 3552.99,
+    "ixf": 52.25,
+    "ixo": 5000,
+    "curf": 35,
+    "curo": 3110,
+    "comf": 10,
+    "como": 100,
+    "mf_fallback": 1.4743
+  }
+}
