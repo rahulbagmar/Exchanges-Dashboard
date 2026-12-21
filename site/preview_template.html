@@ -28,7 +28,9 @@ h1{font:italic 600 30px/1.2 "Playfair Display",Georgia,serif;margin:4px 0 0}
 .gran button{padding:6px 16px;font-size:13px;color:var(--soft)}
 .gran button+button{border-left:1px solid var(--line2)}
 .gran button[aria-pressed=true]{background:var(--text);color:var(--bg);font-weight:500}
-.prow{display:flex;gap:6px;overflow-x:auto;padding:12px 0 6px;scrollbar-width:thin;user-select:none}
+.ctxsel{font:500 13px Poppins,sans-serif;color:var(--text);background:var(--bg);border:1px solid var(--line2);border-radius:6px;padding:6px 10px}
+.prow button:disabled{opacity:.3;cursor:default}
+.prow{display:flex;gap:6px;flex-wrap:wrap;padding:12px 0 6px;scrollbar-width:thin;user-select:none}
 .prow button{flex:0 0 auto;padding:5px 12px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;color:var(--soft);white-space:nowrap}
 .prow button:hover{border-color:var(--line2);color:var(--text)}
 .prow button[aria-pressed=true]{border-color:var(--blue);background:rgba(71,132,225,.15);color:#fff}
@@ -86,7 +88,7 @@ footer{color:var(--mute);font-size:12px;border-top:1px solid var(--line);margin-
   <nav class="tabs" id="tabs"></nav>
 </header>
 
-<div class="gran" id="gran"></div>
+<div class="flex items-center gap-3 flex-wrap"><div class="gran" id="gran"></div><div class="flex items-center gap-2" id="ctx" style="margin-top:22px"></div></div>
 <div class="prow" id="prow"></div>
 <div class="hint" id="hint"></div>
 
@@ -140,11 +142,20 @@ const PC={};
 function periods(g){
   if(PC[g]) return PC[g];
   const out=[];
-  if(g==="day"){ for(const t of EX.nse.days.slice(-90)){const [,m,d]=ymd(t); out.push({k:"d"+t,lab:`${d} ${MN[m-1]}`,long:nice(t),a:t,b:t,back:t-364})} }
-  else if(g==="week"){ let s=LAST-((new Date(LAST*DAY).getUTCDay()+6)%7); for(let i=0;i<78;i++,s-=7){const [,m,d]=ymd(s); out.unshift({k:"w"+s,lab:`${d} ${MN[m-1]}`,long:"Week of "+nice(s),a:s,b:s+6,back:s-364})} }
-  else if(g==="month"){ let [y,m]=ymd(FIRST); while(mk(y,m,1)<=LAST){const a=mk(y,m,1); out.push({k:"m"+a,lab:`${MN[m-1]} ’${String(y).slice(2)}`,long:`${MN[m-1]} ${y}`,a,b:mk(y,m+1,1)-1}); m++; if(m>12){m=1;y++}} }
-  else { let y=2022, m=4; while(mk(y,m,1)<=LAST){const a=mk(y,m,1), fy=m>=4?y+1:y, q=Math.floor(((m+8)%12)/3)+1; out.push({k:"q"+a,lab:`Q${q} ${fyLab(fy)}`,long:`Q${q} ${fyLab(fy)}`,a,b:mk(y,m+3,1)-1}); m+=3; if(m>12){m-=12;y++}} }
+  if(g==="day"){ for(const t of EX.nse.days){const [y,m,d]=ymd(t); out.push({k:"d"+t,y,m,short:String(d),lab:`${d} ${MN[m-1]}`,long:nice(t),a:t,b:t,back:t-364})} }
+  else if(g==="week"){ let s=FIRST-((new Date(FIRST*DAY).getUTCDay()+6)%7); for(;s<=LAST;s+=7){const [y,m,d]=ymd(s); out.push({k:"w"+s,y,m,short:`${d} ${MN[m-1]}`,lab:`${d} ${MN[m-1]}`,long:"Week of "+nice(s),a:s,b:s+6,back:s-364})} }
+  else if(g==="month"){ let [y,m]=ymd(FIRST); while(mk(y,m,1)<=LAST){const a=mk(y,m,1); out.push({k:"m"+a,y,m,short:MN[m-1],lab:`${MN[m-1]} ’${String(y).slice(2)}`,long:`${MN[m-1]} ${y}`,a,b:mk(y,m+1,1)-1}); m++; if(m>12){m=1;y++}} }
+  else if(g==="quarter"){ let y=2022, m=4; while(mk(y,m,1)<=LAST){const a=mk(y,m,1), fy=m>=4?y+1:y, q=Math.floor(((m+8)%12)/3)+1; out.push({k:"q"+a,fy,q,short:"Q"+q,lab:`Q${q} ${fyLab(fy)}`,long:`Q${q} ${fyLab(fy)} (${MN[m-1]}–${MN[(m+1)%12]} ${y})`,a,b:mk(y,m+3,1)-1}); m+=3; if(m>12){m-=12;y++}} }
+  else { for(let fy=2023; mk(fy-1,4,1)<=LAST; fy++){const a=mk(fy-1,4,1); out.push({k:"y"+fy,fy,short:fyLab(fy),lab:fyLab(fy),long:`${fyLab(fy)} (Apr ${fy-1} – Mar ${fy})${mk(fy,4,1)-1>LAST?", to date":""}`,a,b:mk(fy,4,1)-1})} }
   return PC[g]=out;
+}
+/* the toggles shown in the row: 12 months of one year, 4 quarters of one FY, the days or weeks of one month, or every FY */
+function rowOf(g){
+  const P=periods(g);
+  if(g==="month") return Array.from({length:12},(_,i)=>P.find(p=>p.y===S.year&&p.m===i+1)||{short:MN[i],off:1});
+  if(g==="quarter") return [1,2,3,4].map(q=>P.find(p=>p.fy===S.fy&&p.q===q)||{short:"Q"+q,off:1});
+  if(g==="day"||g==="week") return P.filter(p=>p.y===S.year&&p.m===S.mon);
+  return P;
 }
 const FC=new Map();
 function fig(ex,p,old){
@@ -157,10 +168,11 @@ function fig(ex,p,old){
 }
 
 /* ---- state ---- */
-const DEF={day:1,week:1,month:1,quarter:1};
-const S={tab:"market",gran:"month",sel:null};
+const DEF={day:1,week:1,month:1,quarter:1,year:1};
+const [LY,LM]=ymd(LAST);
+const S={tab:"market",gran:"month",sel:null,year:LY,mon:LM,fy:LM>=4?LY+1:LY};
 try{const h=new URLSearchParams(location.hash.slice(1)); if(["market","nse","bse"].includes(h.get("p"))) S.tab=h.get("p"); if(DEF[h.get("g")]) S.gran=h.get("g"); if(h.get("s")) S.sel=h.get("s").split(",")}catch(e){}
-function setHash(){history.replaceState(null,"","#"+new URLSearchParams({p:S.tab,g:S.gran,s:S.sel.join(",")}).toString())}
+function setHash(){history.replaceState(null,"","#"+new URLSearchParams({p:S.tab,g:S.gran,s:(S.sel||[]).join(",")}).toString())}
 function go(ch){Object.assign(S,ch); setHash(); render()}
 /* click = just that period; Ctrl (or Cmd) + click = add or remove it from the selection */
 function pick(k,e){
@@ -189,9 +201,18 @@ function render(){
   const sel=P.filter(p=>S.sel.includes(p.k)), isM=S.tab==="market";
   $("asof").textContent=`Data to ${nice(EX.nse.ASOF)} (NSE) · ${nice(EX.bse.ASOF)} (BSE)`;
   $("tabs").replaceChildren(...[["market","Market"],["nse","NSE"],["bse","BSE"]].map(([k,l])=>B(l,S.tab===k,()=>go({tab:k}),"aria-current")));
-  $("gran").replaceChildren(...[["day","Day"],["week","Week"],["month","Month"],["quarter","Quarter"]].map(([k,l])=>B(l,S.gran===k,()=>go({gran:k,sel:null}))));
-  $("prow").replaceChildren(...P.map(p=>B(p.lab,S.sel.includes(p.k),e=>pick(p.k,e))));
-  const lastSel=$("prow").querySelector("[aria-pressed=true]:last-of-type"); $("prow").scrollLeft=$("prow").scrollWidth;
+  $("gran").replaceChildren(...[["day","Day"],["week","Week"],["month","Month"],["quarter","Quarter"],["year","Year"]].map(([k,l])=>B(l,S.gran===k,()=>go({gran:k,sel:null}))));
+  const years=[...new Set(periods("month").map(p=>p.y))].reverse(), fys=periods("year").map(p=>p.fy).reverse();
+  const sel_=(id,opts,val,fn)=>`<select class="ctxsel" id="${id}">${opts.map(([v,l])=>`<option value="${v}"${v===val?" selected":""}>${l}</option>`).join("")}</select>`;
+  let ctx="";
+  if(S.gran==="month"||S.gran==="day"||S.gran==="week") ctx+=sel_("c-y",years.map(y=>[y,String(y)]),S.year);
+  if(S.gran==="day"||S.gran==="week") ctx+=sel_("c-m",MN.map((m,i)=>[i+1,m]).filter(([mm])=>periods(S.gran).some(p=>p.y===S.year&&p.m===mm)),S.mon);
+  if(S.gran==="quarter") ctx+=sel_("c-f",fys.map(f=>[f,fyLab(f)]),S.fy);
+  $("ctx").innerHTML=ctx;
+  if($("c-y")) $("c-y").onchange=e=>{const y=+e.target.value, ms=periods(S.gran).filter(p=>p.y===y).map(p=>p.m); go({year:y,mon:ms.includes(S.mon)?S.mon:ms.at(-1)})};
+  if($("c-m")) $("c-m").onchange=e=>go({mon:+e.target.value});
+  if($("c-f")) $("c-f").onchange=e=>go({fy:+e.target.value});
+  $("prow").replaceChildren(...rowOf(S.gran).map(p=>{const b=B(p.short,!p.off&&S.sel.includes(p.k),e=>pick(p.k,e)); if(p.off) b.disabled=true; return b}));
   $("hint").innerHTML=`${sel.length===1?sel[0].long:sel.length+" periods selected"} · <kbd>Ctrl</kbd>+click to add a period · <kbd>Shift</kbd>+click to select a range`;
 
   const Z=ex=>({seg:ex.segs.map(()=>0),act:[0,0,0,0,0],tot:0,days:0});
