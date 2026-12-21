@@ -247,7 +247,7 @@ function charts(P){
   defs.forEach((d,i)=>draw($("cv"+i),ps,d[2],d[3],d[4]));
 }
 function draw(el,ps,ser,fmt,line){
-  const W=Math.max(el.clientWidth||520,300), H=180, L=50, R=6, T=8, Bt=24, cw=(W-L-R)/ps.length;
+  const W=Math.max(el.clientWidth||520,300), H=180, L=50, R=22, T=8, Bt=24, cw=(W-L-R)/ps.length;
   const vals=ps.map(p=>ser.map(s=>s[2](p))), fl=vals.flat().filter(v=>v!=null&&isFinite(v));
   const mx=Math.max(...fl)*1.1||1, mn=line?Math.max(0,Math.min(...fl)*0.85):0, y=v=>T+(H-T-Bt)*(1-(v-mn)/(mx-mn));
   let s=`<svg width="${W}" height="${H}">`;
