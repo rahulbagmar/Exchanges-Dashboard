@@ -7,12 +7,14 @@ and published with GitHub Pages.
 
 | When | What runs | What it does |
 |---|---|---|
-| 22:30 IST and 07:00 IST, weekdays | `Daily update` workflow on GitHub | Fetches new days from the NSE and BSE APIs (`scripts/fetch_daily.py`), saves them to `data/`, rebuilds and publishes the site |
+| 22:30 IST and 07:00 IST, weekdays | `Daily update` workflow on GitHub | Fetches new NSE days (and tries BSE) (`scripts/fetch_daily.py`), saves them to `data/`, rebuilds and publishes the site |
 | Whenever the PC run pushes `data/` | same workflow | Rebuilds and publishes from the pushed data |
 
-NSE often refuses requests from cloud servers. When it does, the workflow log says `!! NSE fetch failed` and the
-site keeps the last NSE day it has; the PC run (browser on the PC, then `pc/publish.py`) fills it in.
-NSE IX days are only supplied by the PC run; until they arrive, a day's NSE IX revenue uses the last 20 days' average.
+Tested 21 Dec 2026: the NSE APIs answer from GitHub's servers, so NSE equity, F&O, currency, commodity and MF
+days update with no PC involved. BSE's API refuses GitHub's servers (HTTP 403), so BSE days, NSE IX days and the
+reported BSE StAR MF revenue come from the PC run (browser on the PC, then `pc/publish.py` pushes `data/`).
+If a fetch fails, the log says `!! ... fetch failed` and the site keeps the last day it has for that exchange.
+Until NSE IX days arrive, a day's NSE IX revenue uses the last 20 NSE IX days' average.
 
 Run it by hand: **Actions → Daily update → Run workflow** (optionally with a from/to date).
 
