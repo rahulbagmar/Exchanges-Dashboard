@@ -6,7 +6,7 @@ on:
     - cron: "30 1 * * 2-6"    # 07:00 IST, picks up late MF figures
   push:
     branches: [main]
-    paths: ["data/**", "config/**", "site/template.html", "scripts/build_site.py"]
+    paths: ["data/**", "config/**", "site/**", "scripts/build_site.py"]
   workflow_dispatch:
     inputs:
       from: { description: "From date (YYYY-MM-DD), blank = automatic", required: false }

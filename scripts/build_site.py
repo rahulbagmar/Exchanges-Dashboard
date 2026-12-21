@@ -132,6 +132,10 @@ def main():
     os.makedirs(os.path.join(ROOT, "site", "public"), exist_ok=True)
     with open(os.path.join(ROOT, "site", "public", "index.html"), "w", encoding="utf-8") as fh:
         fh.write(html)
+    prev = os.path.join(ROOT, "site", "preview_template.html")    # new layout under review, served as preview.html
+    if os.path.exists(prev):
+        with open(os.path.join(ROOT, "site", "public", "preview.html"), "w", encoding="utf-8") as fh:
+            fh.write(open(prev, encoding="utf-8").read().replace("/*DATA*/null", json.dumps(data, separators=(",", ":"))))
     fy = lambda D, k, a, z: sum(sum(v[:k]) for d, v in D.items() if a <= d <= z)
     print("check NSE FY27 to date Rs cr", round(fy(n, 7, FY27, n_last), 2), "| BSE FY27 to date Rs cr", round(fy(b, 3, FY27, b_last), 2),
           "| NSE FY26", round(fy(n, 7, dt.date(2025, 4, 1), dt.date(2026, 3, 31)), 2),
