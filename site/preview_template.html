@@ -56,6 +56,16 @@ h2{font:500 15px Poppins,sans-serif;margin:0 0 4px}
 .sbar{display:flex;height:26px;border-radius:4px;overflow:hidden;font-size:11.5px;font-weight:500}
 .sbar i{display:flex;align-items:center;padding:0 8px;font-style:normal;white-space:nowrap;overflow:hidden;color:#0C0E12}
 .sbar i.r{justify-content:flex-end}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:0 0 16px}
+.tile{background:#11141b;border:1px solid #232937;border-radius:8px;padding:16px 18px}
+.tile.hi{border-color:rgba(71,132,225,.75);background:#111827}
+.tile small{display:block;color:#aab2bf;font-size:13px}
+.tile b{display:block;font-size:26px;font-weight:500;margin-top:4px;font-variant-numeric:tabular-nums}
+.tile span{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.pnl{background:#11141b;border:1px solid #232937;border-radius:8px;padding:16px 20px 12px;margin-bottom:16px}
+.pnl .lgd{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--soft);margin-bottom:10px} .pnl .lgd i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:6px} .pnl .lgd em{font-style:normal;color:var(--mute)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.pair h3{font:500 14px Poppins,sans-serif;margin:0 0 4px}
 .det{border-top:1px solid var(--line);padding:18px 0} .det summary{cursor:pointer;color:var(--mute);font-size:13px} .det summary:hover{color:var(--text)}
 .charts{display:grid;grid-template-columns:1fr 1fr;gap:30px 40px;margin-bottom:26px}
 .ch h3{font:500 13.5px Poppins,sans-serif;margin:0} .ch p{color:var(--mute);font-size:11.5px;margin:0 0 8px}
@@ -75,7 +85,7 @@ th.tot,td.tot{border-left:1px solid var(--line2)}
 #tip{position:fixed;z-index:9;pointer-events:none;background:#151922;border:1px solid var(--line2);border-radius:6px;padding:8px 11px;font-size:12px;line-height:1.6;min-width:150px}
 #tip[hidden]{display:none}
 footer{color:var(--mute);font-size:12px;border-top:1px solid var(--line);margin-top:40px;padding:16px 0 36px}
-@media(max-width:860px){.charts{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.stat:nth-child(3){padding-left:0;border-left:0}.sh{grid-template-columns:110px 1fr 100px}}
+@media(max-width:860px){.tiles{grid-template-columns:1fr 1fr}.pair{grid-template-columns:1fr}.charts{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.stat:nth-child(3){padding-left:0;border-left:0}.sh{grid-template-columns:110px 1fr 100px}}
 </style>
 </head>
 <body>
@@ -92,7 +102,6 @@ footer{color:var(--mute);font-size:12px;border-top:1px solid var(--line);margin-
 <div class="prow" id="prow"></div>
 <div class="hint" id="hint"></div>
 
-<div class="stats" id="stats"></div>
 
 <div id="sections"></div>
 
@@ -197,7 +206,7 @@ const B=(label,on,fn,attr="aria-pressed")=>{const b=document.createElement("butt
 /* ---- render ---- */
 function render(){
   const P=periods(S.gran), keys=new Set(P.map(p=>p.k));
-  S.sel=(S.sel||[]).filter(k=>keys.has(k)); if(!S.sel.length) S.sel=[P.at(-1).k];
+  S.sel=(S.sel||[]).filter(k=>keys.has(k)); if(!S.sel.length) S.sel=P.slice(-({day:5,week:6,month:6,quarter:4,year:5}[S.gran])).map(p=>p.k);
   const sel=P.filter(p=>S.sel.includes(p.k)), isM=S.tab==="market";
   $("asof").textContent=`Data to ${nice(EX.nse.ASOF)} (NSE) · ${nice(EX.bse.ASOF)} (BSE)`;
   $("tabs").replaceChildren(...[["market","Market"],["nse","NSE"],["bse","BSE"]].map(([k,l])=>B(l,S.tab===k,()=>go({tab:k}),"aria-current")));
@@ -218,13 +227,6 @@ function render(){
   const Z=ex=>({seg:ex.segs.map(()=>0),act:[0,0,0,0,0],tot:0,days:0});
   const sum=(ex,old)=>sel.reduce((a,p)=>add(a,fig(ex,p,old)),Z(ex));
   const n=sum(EX.nse), b=sum(EX.bse), no=sum(EX.nse,1), bo=sum(EX.bse,1);
-  const st=isM
-    ?[["NSE revenue","₹"+f0(n.tot)+" cr",G(gr(n.tot,no.tot))],["BSE revenue","₹"+f0(b.tot)+" cr",G(gr(b.tot,bo.tot))],
-      ["Premium % of notional",`<em style="font-style:normal;font-size:13px;color:var(--mute)">NSE</em> ${fp(prem(n),2)} <em style="font-style:normal;font-size:13px;color:var(--mute)">· BSE</em> ${fp(prem(b),2)}`,`BSE at ${(prem(b)/prem(n)).toFixed(2)}× NSE, was ${(prem(bo)/prem(no)).toFixed(2)}×`],
-      ["BSE share of notional",fp(shr(b.act[2],n.act[2])),G(shr(b.act[2],n.act[2])-shr(bo.act[2],no.act[2]),1)]]
-    :(()=>{const x=S.tab==="nse"?n:b, o=S.tab==="nse"?no:bo; return [["Revenue","₹"+f0(x.tot)+" cr",G(gr(x.tot,o.tot))],["Revenue a day","₹"+f2(x.tot/x.days)+" cr",G(gr(x.tot/x.days,o.tot/o.days))],
-      ["Options premium ADTO","₹"+f0(ad(x,3))+" cr",G(gr(ad(x,3),ad(o,3)))],["Premium % of notional",fp(prem(x),3),G(prem(x)-prem(o),1)]]})();
-  $("stats").innerHTML=st.map(([l,v,g])=>`<div class="stat"><small>${l}</small><b>${v}</b><span>${g}${/×/.test(g)?"":" vs a year ago"}</span></div>`).join("");
 
   sections(sel,n,b,no,bo);
 
@@ -258,74 +260,83 @@ function render(){
 
 /* ---- sections: each a short heading, one plain sentence, then pictures ---- */
 const C6=["#e76624","#00a888","#4784E1","#9887ef","#8fb3d9","#d28e05","#e24d8b"];
-function splitBar(label,note,parts){ /* parts: [name, value, colour] -> 100% bar */
-  const t=parts.reduce((a,p)=>a+(p[1]||0),0)||1;
-  return `<div class="mixrow"><div class="top">${label}<span>${note||""}</span></div><div class="sbar">${parts.map(([nm,v,c],i)=>{const w=(v||0)/t*100;
-    return w<0.4?"":`<i class="${i===parts.length-1&&parts.length===2?"r":""}" style="width:${w}%;background:${c}" title="${nm} ${w.toFixed(1)}%">${w>9?nm+" "+w.toFixed(0)+"%":""}</i>`}).join("")}</div></div>`;
-}
-function chartGrid(id,defs){ return `<div class="charts" id="${id}">${defs.map((d,i)=>`<div class="ch"><h3>${d[0]}</h3><p>${d[1]}</p><div class="key2">${d[2].length>1?d[2].map(([l,c])=>`<span><i style="background:${c}"></i>${l}</span>`).join(""):""}</div><div class="cv" id="${id}${i}"></div></div>`).join("")}</div>` }
+const up=v=>v==null||!isFinite(v)?"–":`<span class="${v>=0?"up":"down"}">${v>=0?"▲ +":"▼ −"}${Math.abs(v).toFixed(1)}%</span>`;
+const upp=v=>v==null||!isFinite(v)?"–":`<span class="${v>=0?"up":"down"}">${v>=0?"▲ +":"▼ −"}${Math.abs(v).toFixed(1)} pp</span>`;
+const tile=(l,v,sub,hi)=>`<div class="tile${hi?" hi":""}"><small>${l}</small><b>${v}</b>${sub?`<span>${sub}</span>`:""}</div>`;
+/* a period still in progress: share of its calendar days that have passed */
+const done=(ex,p)=>p.b<=ex.ASOF?1:Math.max((ex.ASOF-p.a+1)/(p.b-p.a+1),1e-9);
 function sections(sel,n,b,no,bo){
   const isM=S.tab==="market", ex=EX[S.tab], ps=sel, out=[], later=[];
+  const partial=ps.some(p=>p.b>Math.min(EX.nse.ASOF,EX.bse.ASOF));
   const sec=(t,lead,html)=>out.push(`<section class="sec2"><h2>${t}</h2><p class="lead">${lead}</p>${html}</section>`);
-  const grid=(id,defs)=>{later.push([id,defs]); return chartGrid(id,defs)};
-  const both=fn=>[["NSE","var(--nse)",p=>fn(fig(EX.nse,p))],["BSE","var(--bse)",p=>fn(fig(EX.bse,p))]];
-  const one=fn=>[[ex.name,`var(--${S.tab})`,p=>fn(fig(ex,p))]];
-  const pc=(c,o)=>{const g=gr(c,o); return g==null?"":(g>=0?"+":"−")+Math.abs(g).toFixed(0)+"% vs a year ago"};
+  /* one panel holding two bar charts side by side; each chart: [title, ex, value fn, format, under-label fn, runrate?] */
+  const pair=(charts,legend)=>{const id="c"+later.length; later.push([id,charts]);
+    return `<div class="pnl"><div class="lgd">${legend}</div><div class="pair">${charts.map((c,i)=>`<div><h3>${c[0]}</h3><div class="cv" id="${id}_${i}"></div></div>`).join("")}</div></div>`};
+  const lg=(rr,txt)=>`<span><i style="background:var(--blue)"></i>Actual</span>${rr&&partial?`<span><i style="background:#c9ced8"></i>Run-rate still to come</span>`:""}<em>${txt}</em>`;
+  const grow=(c)=>(p,i,vals)=>i?up(gr(vals[i],vals[i-1])):"";
+  const sel1=ps[0], selN=ps.at(-1);
   if(isM){
-    const share=(k,l)=>{const nv=k<0?n.tot:n.act[k], bv=k<0?b.tot:b.act[k], s=shr(bv,nv), so=shr(k<0?bo.tot:bo.act[k],k<0?no.tot:no.act[k]);
-      return splitBar(l,s==null?"":`BSE ${s>=so?"gained":"lost"} ${Math.abs(s-so).toFixed(1)} pp vs a year ago`,[["NSE",nv,"var(--nse)"],["BSE",bv,"var(--bse)"]])};
-    sec("Market share","How the business splits between NSE and BSE in the selected periods.",
-      `<div class="mix">${share(-1,"Transaction revenue")}${share(2,"Options notional")}${share(0,"Cash")}${share(4,"Mutual fund orders")}</div>`+
-      grid("g-sh",[["Share of options notional","NSE vs BSE, each period",[["NSE","var(--nse)",p=>shr(fig(EX.nse,p).act[2],fig(EX.bse,p).act[2])],["BSE","var(--bse)",p=>shr(fig(EX.bse,p).act[2],fig(EX.nse,p).act[2])]],v=>v.toFixed(0)+"%","stack"],
-        ["Share of transaction revenue","NSE vs BSE, each period",[["NSE","var(--nse)",p=>shr(fig(EX.nse,p).tot,fig(EX.bse,p).tot)],["BSE","var(--bse)",p=>shr(fig(EX.bse,p).tot,fig(EX.nse,p).tot)]],v=>v.toFixed(0)+"%","stack"]]));
-    sec("Revenue","Estimated transaction-charge revenue. Options bring in most of it at both exchanges.",
-      `<div class="mix">${splitBar("NSE revenue mix",`₹${f0(n.tot)} cr · ${pc(n.tot,no.tot)}`,EX.nse.segs.map((sg,k)=>[sg.n,n.seg[k],C6[k]]))}${splitBar("BSE revenue mix",`₹${f0(b.tot)} cr · ${pc(b.tot,bo.tot)}`,EX.bse.segs.map((sg,k)=>[sg.n,b.seg[k],C6[k]]))}</div>`+
-      grid("g-rev",[["Revenue","₹ crore",both(x=>x.tot),f0],["Revenue a day","₹ crore per trading day",both(x=>x.days?x.tot/x.days:null),v=>v.toFixed(1)]]));
-    const rN=prem(n), rB=prem(b), rNo=prem(no), rBo=prem(bo);
-    sec("Options: premium as a % of notional","Options fees are charged on premium, so what matters is how much premium each rupee of notional turnover carries. This compares that ratio at BSE with NSE.",
-      `<div class="stats" style="grid-template-columns:repeat(3,1fr);margin:0 0 24px">
-        <div class="stat"><small>NSE</small><b>${fp(rN,3)}</b><span>${rN>=rNo?"up":"down"} from ${fp(rNo,3)} a year ago</span></div>
-        <div class="stat"><small>BSE</small><b>${fp(rB,3)}</b><span>${rB>=rBo?"up":"down"} from ${fp(rBo,3)} a year ago</span></div>
-        <div class="stat"><small>BSE relative to NSE</small><b>${(rB/rN).toFixed(2)}×</b><span>was ${(rBo/rNo).toFixed(2)}× a year ago</span></div></div>`+
-      grid("g-opt",[["Premium as % of notional","NSE vs BSE, each period",both(prem),v=>v.toFixed(3)+"%"],
-        ["BSE's ratio relative to NSE","BSE premium % ÷ NSE premium % (1.0× = same)",[["BSE ÷ NSE","var(--bse)",p=>prem(fig(EX.bse,p))/prem(fig(EX.nse,p))]],v=>v.toFixed(2)+"×"]]));
-    sec("Cash and mutual funds","Equity cash market turnover and mutual fund platform orders.",
-      grid("g-cash",[["Cash ADTO","₹ crore a day",both(x=>ad(x,0)),f0],["Mutual fund orders a day","lakh orders",both(x=>ad(x,4)/1e5),v=>v.toFixed(1)]]));
+    const sN=shr(b.tot,n.tot), sNo=shr(bo.tot,no.tot);
+    sec("Revenue",`Estimated transaction revenue for the ${ps.length} selected period${ps.length>1?"s":""}.${partial?" The latest period is still in progress, so its bar adds the run-rate for the rest of it.":""}`,
+      `<div class="tiles">${tile("NSE revenue","₹"+f0(n.tot)+" cr",up(gr(n.tot,no.tot))+" vs a year ago")}${tile("BSE revenue","₹"+f0(b.tot)+" cr",up(gr(b.tot,bo.tot))+" vs a year ago")}
+        ${tile("BSE share of revenue",fp(sN),upp(sN-sNo)+" vs a year ago",1)}${tile("Combined revenue","₹"+f0(n.tot+b.tot)+" cr",up(gr(n.tot+b.tot,no.tot+bo.tot))+" vs a year ago")}</div>`+
+      pair([["NSE",EX.nse,x=>x.tot,f0,grow(),1],["BSE",EX.bse,x=>x.tot,f0,grow(),1]],lg(1,"Growth under each bar is against the bar before it")));
+    const ratio=(x)=>prem(x), rN=prem(n), rB=prem(b);
+    sec("Options: premium as a % of notional","Options fees are charged on premium, so the useful comparison is how much premium each rupee of notional carries at each exchange.",
+      `<div class="tiles">${tile("NSE",fp(rN,3),"was "+fp(prem(no),3)+" a year ago")}${tile("BSE",fp(rB,3),"was "+fp(prem(bo),3)+" a year ago")}
+        ${tile("BSE relative to NSE",(rB/rN).toFixed(2)+"×","was "+(prem(bo)/prem(no)).toFixed(2)+"× a year ago",1)}${tile("BSE share of notional",fp(shr(b.act[2],n.act[2])),upp(shr(b.act[2],n.act[2])-shr(bo.act[2],no.act[2]))+" vs a year ago")}</div>`+
+      pair([["NSE",EX.nse,prem,v=>v.toFixed(3)+"%",(p,i,vals)=>""],["BSE",EX.bse,prem,v=>v.toFixed(3)+"%",(p)=>{const r=prem(fig(EX.bse,p))/prem(fig(EX.nse,p)); return isFinite(r)?r.toFixed(2)+"× NSE":""}]],lg(0,"Under each BSE bar: BSE's ratio relative to NSE")));
+    const shareRow=(k,l)=>{const s1=shr(b.act[k],n.act[k]), s0=shr(bo.act[k],no.act[k]); return tile(l,`NSE ${fp(100-s1,0)} · BSE ${fp(s1,0)}`,"BSE "+upp(s1-s0)+" vs a year ago")};
+    sec("Market share","How each market splits between NSE and BSE.",
+      `<div class="tiles">${tile("Revenue",`NSE ${fp(100-sN,0)} · BSE ${fp(sN,0)}`,"BSE "+upp(sN-sNo)+" vs a year ago",1)}${shareRow(2,"Options notional")}${shareRow(0,"Cash")}${shareRow(4,"Mutual fund orders")}</div>`+
+      pair([["BSE share of options notional",null,p=>shr(fig(EX.bse,p).act[2],fig(EX.nse,p).act[2]),v=>v.toFixed(1)+"%",(p,i,vals)=>i?upp(vals[i]-vals[i-1]):""],
+            ["BSE share of revenue",null,p=>shr(fig(EX.bse,p).tot,fig(EX.nse,p).tot),v=>v.toFixed(1)+"%",(p,i,vals)=>i?upp(vals[i]-vals[i-1]):""]],lg(0,"NSE has the rest. Change under each bar is against the bar before it")));
+    sec("Cash market","Average daily turnover in the equity cash market, ₹ crore.",
+      `<div class="tiles">${tile("NSE cash ADTO","₹"+f0(ad(n,0))+" cr",up(gr(ad(n,0),ad(no,0)))+" vs a year ago")}${tile("BSE cash ADTO","₹"+f0(ad(b,0))+" cr",up(gr(ad(b,0),ad(bo,0)))+" vs a year ago")}
+        ${tile("BSE share of cash",fp(shr(b.act[0],n.act[0])),upp(shr(b.act[0],n.act[0])-shr(bo.act[0],no.act[0]))+" vs a year ago",1)}${tile("Trading days",f0(n.days),"in the selected periods")}</div>`+
+      pair([["NSE",EX.nse,x=>ad(x,0),f0,grow()],["BSE",EX.bse,x=>ad(x,0),f0,grow()]],lg(0,"Growth under each bar is against the bar before it")));
+    sec("Mutual fund platforms","Orders a day on NSE MF Invest and BSE StAR MF, in lakh.",
+      `<div class="tiles">${tile("NSE orders a day",lakh(ad(n,4)),up(gr(ad(n,4),ad(no,4)))+" vs a year ago")}${tile("BSE orders a day",lakh(ad(b,4)),up(gr(ad(b,4),ad(bo,4)))+" vs a year ago")}
+        ${tile("BSE share of orders",fp(shr(b.act[4],n.act[4])),upp(shr(b.act[4],n.act[4])-shr(bo.act[4],no.act[4]))+" vs a year ago",1)}${tile("MF revenue","NSE ₹"+f2(n.seg[4])+" · BSE ₹"+f2(b.seg[2])+" cr","")}</div>`+
+      pair([["NSE",EX.nse,x=>ad(x,4)/1e5,v=>v.toFixed(1)+" L",grow()],["BSE",EX.bse,x=>ad(x,4)/1e5,v=>v.toFixed(1)+" L",grow()]],lg(0,"Growth under each bar is against the bar before it")));
   } else {
     const x=S.tab==="nse"?n:b, o=S.tab==="nse"?no:bo;
-    sec("Revenue",`Where ${ex.name}'s transaction revenue comes from in the selected periods.`,
-      `<div class="mix">${splitBar("Revenue mix",`₹${f0(x.tot)} cr · ${pc(x.tot,o.tot)}`,ex.segs.map((sg,k)=>[sg.n,x.seg[k],C6[k]]))}</div>`+
-      grid("g-rev",[["Revenue by segment","₹ crore",ex.segs.slice(0,3).map((sg,k)=>[sg.n,C6[k],p=>fig(ex,p).seg[k]]).concat(ex.segs.length>3?[["Other",C6[3],p=>fig(ex,p).seg.slice(3).reduce((a,v)=>a+v,0)]]:[]),f0,"stackabs"],
-        ["Revenue a day","₹ crore per trading day",one(z=>z.days?z.tot/z.days:null),v=>v.toFixed(1)]]));
-    sec("Options","Premium earns the fees; premium as a % of notional shows how much premium each rupee of notional carries.",
-      grid("g-opt",[["Options premium ADTO","₹ crore a day",one(z=>ad(z,3)),f0],["Options notional ADTO","₹ lakh crore a day",one(z=>ad(z,2)/1e5),v=>v.toFixed(0)],
-        ["Premium as % of notional","premium ÷ notional",one(prem),v=>v.toFixed(2)+"%"],["Options revenue per ₹ cr of premium","₹",one(z=>z.act[3]?z.seg[0]*1e7/z.act[3]:null),f0]]));
-    sec("Cash, futures and mutual funds","Turnover outside options.",
-      grid("g-cash",[["Cash ADTO","₹ crore a day",one(z=>ad(z,0)),f0],["Futures ADTO","₹ crore a day",one(z=>ad(z,1)),f0],["Mutual fund orders a day","lakh orders",one(z=>ad(z,4)/1e5),v=>v.toFixed(1)]]));
+    sec("Revenue",`${ex.name}'s estimated transaction revenue for the selected periods.${partial?" The latest period is still in progress, so its bar adds the run-rate for the rest of it.":""}`,
+      `<div class="tiles">${tile("Revenue","₹"+f0(x.tot)+" cr",up(gr(x.tot,o.tot))+" vs a year ago",1)}${tile("Options revenue","₹"+f0(x.seg[0])+" cr",fp(x.seg[0]/x.tot*100,0)+" of revenue")}
+        ${tile("Cash revenue","₹"+f0(x.seg[1])+" cr",fp(x.seg[1]/x.tot*100,0)+" of revenue")}${tile("Revenue a day","₹"+f2(x.tot/x.days)+" cr",up(gr(x.tot/x.days,o.tot/o.days))+" vs a year ago")}</div>`+
+      pair([["Total revenue",ex,z=>z.tot,f0,grow(),1],["Options revenue",ex,z=>z.seg[0],f0,grow(),1]],lg(1,"Growth under each bar is against the bar before it")));
+    sec("Options","Premium as a % of notional, and the premium traded each day.",
+      `<div class="tiles">${tile("Premium % of notional",fp(prem(x),3),"was "+fp(prem(o),3)+" a year ago",1)}${tile("Premium ADTO","₹"+f0(ad(x,3))+" cr",up(gr(ad(x,3),ad(o,3)))+" vs a year ago")}
+        ${tile("Notional ADTO","₹"+f2(ad(x,2)/1e5)+" L cr",up(gr(ad(x,2),ad(o,2)))+" vs a year ago")}${tile("Revenue per ₹ cr of premium","₹"+f0(x.seg[0]*1e7/x.act[3]),"")}</div>`+
+      pair([["Premium as % of notional",ex,prem,v=>v.toFixed(3)+"%",(p,i,vals)=>i?upp(vals[i]-vals[i-1]).replace(" pp"," pp"):""],["Premium ADTO, ₹ cr",ex,z=>ad(z,3),f0,grow()]],lg(0,"Change under each bar is against the bar before it")));
+    sec("Cash and mutual funds","Average daily cash turnover and mutual fund orders a day.",
+      `<div class="tiles">${tile("Cash ADTO","₹"+f0(ad(x,0))+" cr",up(gr(ad(x,0),ad(o,0)))+" vs a year ago",1)}${tile("Futures ADTO","₹"+f0(ad(x,1))+" cr",up(gr(ad(x,1),ad(o,1)))+" vs a year ago")}
+        ${tile("MF orders a day",lakh(ad(x,4)),up(gr(ad(x,4),ad(o,4)))+" vs a year ago")}${tile("Trading days",f0(x.days),"in the selected periods")}</div>`+
+      pair([["Cash ADTO, ₹ cr",ex,z=>ad(z,0),f0,grow()],["MF orders a day, lakh",ex,z=>ad(z,4)/1e5,v=>v.toFixed(1)+" L",grow()]],lg(0,"Growth under each bar is against the bar before it")));
   }
   $("sections").innerHTML=out.join("");
-  for(const [id,defs] of later) defs.forEach((d,i)=>draw($(id+i),ps,d[2],d[3],d[4]));
+  for(const [id,charts] of later) charts.forEach((c,i)=>bar($(id+"_"+i),ps,c));
 }
-function draw(el,ps,ser,fmt,mode){
-  const line=mode===1, stack=mode==="stack"||mode==="stackabs";
-  const W=Math.max(el.clientWidth||520,300), H=180, L=50, R=22, T=8, Bt=24, cw=(W-L-R)/ps.length;
-  const vals=ps.map(p=>ser.map(s=>s[2](p))), fl=vals.flat().filter(v=>v!=null&&isFinite(v));
-  const mx=mode==="stack"?100:stack?Math.max(...vals.map(v=>v.reduce((a,c)=>a+(c||0),0)))*1.1||1:Math.max(...fl)*1.1||1, mn=line?Math.max(0,Math.min(...fl)*0.85):0, y=v=>T+(H-T-Bt)*(1-(v-mn)/(mx-mn));
-  let s=`<svg width="${W}" height="${H}">`;
-  for(let i=0;i<=3;i++){const v=mn+(mx-mn)*i/3; s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#1a1f29"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`}
-  ps.forEach((p,i)=>{const on=S.sel.includes(p.k);
-    if(stack){const bw=Math.min(cw*.6,80), off=(cw-bw)/2; let acc=0; ser.forEach(([,c],k)=>{const v=vals[i][k]||0; s+=`<rect x="${L+i*cw+off}" y="${y(acc+v)}" width="${bw}" height="${y(acc)-y(acc+v)}" fill="${c}"/>`; if(mode==="stack"&&v>8&&bw>26) s+=`<text x="${L+i*cw+cw/2}" y="${y(acc+v/2)+4}" text-anchor="middle" style="fill:#0C0E12;font-weight:500">${v.toFixed(0)}%</text>`; acc+=v})}
-    else if(!line){const bw=Math.min(cw*.72,90)/ser.length, off=(cw-bw*ser.length)/2; ser.forEach(([,c],k)=>{const v=vals[i][k]; if(v==null||!isFinite(v)) return; s+=`<rect x="${L+i*cw+off+k*bw}" y="${y(v)}" width="${Math.max(bw-1,1)}" height="${y(mn)-y(v)}" fill="${c}" />`})}
-    const step=Math.ceil(ps.length/8); if((ps.length-1-i)%step===0) s+=`<text x="${L+i*cw+cw/2}" y="${H-7}" text-anchor="middle">${p.lab}</text>`});
-  if(line) ser.forEach(([,c],k)=>vals.forEach((v,i)=>{if(v[k]!=null&&isFinite(v[k])) s+=`<circle cx="${L+i*cw+cw/2}" cy="${y(v[k])}" r="3" fill="${c}"/>`}));
-  if(line) ser.forEach(([,c],k)=>{s+=`<polyline fill="none" stroke="${c}" stroke-width="1.8" points="${vals.map((v,i)=>v==null||!isFinite(v[k])?"":`${L+i*cw+cw/2},${y(v[k])}`).join(" ")}"/>`});
-  ps.forEach((p,i)=>s+=`<rect class="hit" data-i="${i}" x="${L+i*cw}" y="${T}" width="${cw}" height="${H-T-Bt}" fill="transparent" style="cursor:pointer"/>`);
+/* single-series bar chart in the reference style: value on top, a note under each label, run-rate cap on a period in progress */
+function bar(el,ps,[title,ex,fn,fmt,under,rr]){
+  const val=p=>ex?fn(fig(ex,p)):fn(p);
+  const act=ps.map(val), full=ps.map((p,i)=>rr&&ex&&act[i]!=null?act[i]/done(ex,p):act[i]);
+  const W=Math.max(el.clientWidth||480,280), H=250, L=8, R=8, T=26, Bt=46, cw=(W-L-R)/ps.length, bw=Math.min(cw*.55,90);
+  const mx=Math.max(...full.filter(v=>v!=null&&isFinite(v)))*1.08||1, y=v=>T+(H-T-Bt)*(1-v/mx);
+  let s=`<svg width="${W}" height="${H}"><line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="#2a303c"/>`;
+  ps.forEach((p,i)=>{const cx=L+i*cw+cw/2, a=act[i], f=full[i]; if(a==null||!isFinite(a)) return;
+    if(f>a*1.0005) s+=`<rect x="${cx-bw/2}" y="${y(f)}" width="${bw}" height="${y(a)-y(f)}" fill="#c9ced8" rx="2"/>`;
+    s+=`<rect x="${cx-bw/2}" y="${y(a)}" width="${bw}" height="${y(0)-y(a)}" fill="${ex?`var(--${ex.key})`:"var(--bse)"}" rx="2"/>`;
+    s+=`<text x="${cx}" y="${y(f)-7}" text-anchor="middle" style="fill:#fff;font-weight:600;font-size:11.5px">${fmt(f)}</text>`;
+    s+=`<text x="${cx}" y="${H-28}" text-anchor="middle" style="font-size:11px">${p.lab}</text>`;
+    s+=`<foreignObject x="${cx-cw/2}" y="${H-22}" width="${cw}" height="20"><div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center;font-size:11px;color:var(--mute)">${under(p,i,full)||""}</div></foreignObject>`;
+    s+=`<rect class="hit" data-i="${i}" x="${L+i*cw}" y="${T}" width="${cw}" height="${H-T-Bt}" fill="transparent"/>`});
   el.innerHTML=s+"</svg>";
   const tip=$("tip");
   el.querySelectorAll(".hit").forEach(r=>{const i=+r.dataset.i;
-    r.onmousemove=e=>{tip.innerHTML=`<div style="color:#fff">${ps[i].long}</div>`+ser.map(([l],k)=>`<div class="flex justify-between gap-4"><span>${l}</span><span>${vals[i][k]==null?"–":fmt(vals[i][k])}</span></div>`).join("");
-      tip.hidden=false; tip.style.left=Math.min(e.clientX+12,innerWidth-190)+"px"; tip.style.top=(e.clientY+12)+"px"};
-    r.onmouseleave=()=>tip.hidden=true; r.onclick=e=>pick(ps[i].k,e)});
+    r.onmousemove=e=>{tip.innerHTML=`<div style="color:#fff">${ps[i].long}</div><div class="flex justify-between gap-4"><span>${title}</span><span>${fmt(act[i])}</span></div>`+(full[i]>act[i]*1.0005?`<div class="flex justify-between gap-4"><span>Run-rate, full period</span><span>${fmt(full[i])}</span></div>`:"");
+      tip.hidden=false; tip.style.left=Math.min(e.clientX+12,innerWidth-220)+"px"; tip.style.top=(e.clientY+12)+"px"};
+    r.onmouseleave=()=>tip.hidden=true});
 }
 $("foot").innerHTML=`Estimated transaction-charge revenue from daily exchange turnover × charge rates. Built ${D.built}. Preview of the new layout; the <a href="./">current site</a> is unchanged.`;
 let rt; addEventListener("resize",()=>{clearTimeout(rt); rt=setTimeout(render,150)});
