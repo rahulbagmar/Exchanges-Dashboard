@@ -6,6 +6,9 @@
 <title>Exchange Revenue Tracker · preview of the new layout</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600&family=Poppins:wght@400;500;600&display=swap">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={corePlugins:{preflight:false},theme:{extend:{fontFamily:{sans:["Poppins","Segoe UI","sans-serif"]}}}}</script>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#0C0E12;--panel:#12151c;--panel2:#171b24;--line:#222733;--line2:#353c4b;--text:#fff;--soft:#c9d0dc;--mute:#8e97a7;--blue:#4784E1;--up:#4cc38a;--down:#ff7b72;
   --nse:#4784E1;--bse:#e0a43a;--s0:#00a888;--s1:#4784E1;--s2:#e76624;--s3:#9887ef;--s4:#d28e05;--s5:#e24d8b;--s6:#8fb3d9}
@@ -13,7 +16,8 @@
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.5 Poppins,"Segoe UI",sans-serif}
 .wrapx{max-width:1240px;margin:0 auto;padding:0 24px}
-header{border-bottom:1px solid var(--line);background:rgba(12,14,18,.96);backdrop-filter:blur(6px);position:sticky;top:0;z-index:5}
+header{position:sticky;top:0;z-index:5;padding:14px 0 0;background:linear-gradient(var(--bg) 70%,rgba(12,14,18,0))}
+header .bar{background:rgba(17,17,31,.92);border:1px solid #23263b;border-radius:16px;padding:0 18px;backdrop-filter:blur(8px);box-shadow:0 10px 30px -12px rgba(0,0,0,.7)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0 10px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:12px}
 .logo{width:38px;height:38px;border-radius:10px;background:#11111F;border:1px solid #2a2f45;display:grid;place-items:center;font:italic 600 19px "Playfair Display",Georgia,serif;color:var(--blue)}
@@ -23,30 +27,30 @@ header{border-bottom:1px solid var(--line);background:rgba(12,14,18,.96);backdro
 .meta{color:var(--mute);font-size:12.5px} .meta b{color:var(--text);font-weight:500}
 .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid var(--bse);color:var(--bse);margin-left:8px;vertical-align:2px}
 nav{display:flex;gap:4px;overflow-x:auto}
-nav button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 16px;color:var(--mute);background:none;font-size:14px}
-nav button[aria-current=page]{color:var(--text);border-bottom-color:var(--blue)}
-nav button:hover{color:var(--text)}
+nav button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 16px;color:#fff;background:none;font:500 13px Poppins,sans-serif;text-transform:uppercase;letter-spacing:.03em}
+nav button[aria-current=page]{color:var(--blue);border-bottom-color:var(--blue)}
+nav button:hover{color:var(--blue)}
 nav button i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}
 button{font:500 13px Poppins,"Segoe UI",sans-serif;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:7px;padding:6px 12px;cursor:pointer}
 button:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 select{font:500 13px Poppins,sans-serif;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 10px}
 /* month picker */
-.picker{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:16px 0 18px}
+.picker{background:#11111F;border:1px solid #23263b;border-radius:14px;padding:12px 14px;margin:16px 0 18px}
 .pk-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
 .pk-top h3{margin:0;font:500 13.5px Poppins,sans-serif} .pk-top h3 span{color:var(--mute);font-weight:400;font-size:12px;margin-left:6px}
-.quick{display:flex;gap:6px;flex-wrap:wrap} .quick button{padding:4px 10px;font-size:12px;color:var(--soft)}
+.quick{display:flex;gap:6px;flex-wrap:wrap} .quick button{padding:5px 11px;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;font-weight:500}
 .quick button:hover{border-color:var(--blue)}
 .fyrow{display:grid;grid-template-columns:54px 1fr;gap:8px;align-items:center;margin-top:4px}
 .fyrow b{font-size:12px;color:var(--mute);font-weight:500}
 .months{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}
-.months button{padding:5px 0;font-size:12px;color:var(--soft);border-color:#1c212b}
-.months button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.months button{padding:5px 0;font-size:12px} .months button.soft{border-color:rgba(71,132,225,.25);border-bottom-color:rgba(71,132,225,.18);color:var(--soft);background:transparent}
+
 .months button:disabled{opacity:.25;cursor:default}
 .mode{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
-.mode button{border:0;border-radius:0;padding:5px 11px;font-size:12px;color:var(--soft)}
-.mode button+button{border-left:1px solid var(--line)} .mode button[aria-pressed=true]{background:var(--blue);color:#fff}
+.mode{border:0;gap:6px;overflow:visible} .mode button{border-radius:7px;padding:5px 11px;font-size:12px}
+
 section{padding:0 0 40px} section[hidden]{display:none}
-.ttl{margin:4px 0 14px} .ttl h2{font:500 18px Poppins,sans-serif;margin:0} .ttl p{color:var(--mute);margin:2px 0 0;font-size:13px}
+.ttl{margin:4px 0 14px} .ttl h2{font:italic 600 28px/1.2 "Playfair Display",Georgia,serif;margin:0} .ttl h2 em{color:var(--blue)} .ttl p{color:var(--mute);margin:2px 0 0;font-size:13px}
 .cards{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .card.hero{background:linear-gradient(160deg,rgba(71,132,225,.17),rgba(71,132,225,.04));border-color:rgba(71,132,225,.55)}
@@ -88,39 +92,51 @@ section{padding:0 0 40px} section[hidden]{display:none}
 .trk{height:8px;border-radius:4px;background:#1c212c;position:relative} .trk i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
 #tip{position:fixed;z-index:9;pointer-events:none;background:#1d222d;border:1px solid #39414f;border-radius:8px;padding:9px 12px;font-size:12.5px;line-height:1.6;min-width:180px}
 #tip[hidden]{display:none} #tip .r{display:flex;justify-content:space-between;gap:14px}
+/* tactile buttons: raised, with a lip that presses down on click */
+.tactile{background:linear-gradient(180deg,#5590e6 0%,#4784E1 55%,#3f78d2 100%) !important;border:1px solid #3a6fc4 !important;border-bottom:4px solid #2a589f !important;color:#fff !important;font-weight:600 !important;
+  box-shadow:0 8px 16px -8px rgba(71,132,225,.75),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .07s ease,border-bottom-width .07s ease,box-shadow .07s ease;text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.tactile:hover{filter:brightness(1.07)} .tactile:active{transform:translateY(3px);border-bottom-width:1px !important;box-shadow:0 2px 6px -3px rgba(71,132,225,.6),inset 0 1px 0 rgba(255,255,255,.2)}
+.soft{background:rgba(71,132,225,.04);border:1px solid rgba(71,132,225,.55);border-bottom:3px solid rgba(71,132,225,.35);color:#9fc0f2;transition:transform .07s ease,border-bottom-width .07s ease}
+.soft:hover{background:rgba(71,132,225,.12);color:#fff} .soft:active{transform:translateY(2px);border-bottom-width:1px}
+.months button{border-radius:8px}
+.ic{width:15px;height:15px;stroke-width:2;vertical-align:-3px} .ic.sm{width:13px;height:13px}
+.kic{width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:rgba(71,132,225,.13);color:var(--blue);margin-bottom:8px}
+.info{color:var(--mute);cursor:help;margin-left:4px} .info:hover{color:var(--blue)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px} .chips span{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;background:rgba(71,132,225,.14);color:#cfe0fb;border:1px solid rgba(71,132,225,.35);border-radius:20px;padding:2px 6px 2px 10px}
+.chips button{border:0;padding:0 2px;color:#9fbbe6;line-height:1} .chips button:hover{color:#fff}
 footer{color:var(--mute);font-size:12px;border-top:1px solid var(--line);padding:14px 0 30px}
 @media(max-width:980px){.cards{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.months{grid-template-columns:repeat(6,1fr)}.msr{grid-template-columns:110px 1fr 90px}}
 </style>
 </head>
 <body>
-<header><div class="wrapx">
+<header><div class="wrapx"><div class="bar">
   <div class="top">
     <div class="brand"><div class="logo">S</div><div><small>Shravas Capital · Research</small><h1>Exchange <span>revenue tracker</span><span class="pill">Preview · new layout</span></h1></div></div>
     <div class="meta" id="asof"></div>
   </div>
   <nav id="tabs"></nav>
-</div></header>
+</div></div></header>
 <main class="wrapx">
   <div class="picker">
     <div class="pk-top">
-      <h3>Months to compare<span id="pk-sum"></span></h3>
+      <h3 class="flex items-center gap-2"><i data-lucide="calendar-range" class="ic" style="color:var(--blue)"></i>Months to compare<span id="pk-sum"></span></h3>
       <div class="quick" id="quick"></div>
     </div>
-    <div id="fys"></div>
-    <div class="pk-top" style="margin:10px 0 0"><span class="note" style="margin:0">Click months to add or remove them. Each month gets its own column; the last column adds them all up.</span>
+    <div class="chips" id="chips"></div><div id="fys"></div>
+    <div class="pk-top" style="margin:10px 0 0"><span class="note flex items-center gap-1.5" style="margin:0"><i data-lucide="mouse-pointer-click" class="ic sm"></i>Click months to add or remove them. Each month gets its own column; the last column adds them all up.</span>
       <div class="mode" id="cmp"></div></div>
   </div>
 
   <section id="s-market">
-    <div class="ttl"><h2>Market overview</h2><p id="m-sub"></p></div>
+    <div class="ttl"><h2>Market <em>overview</em></h2><p id="m-sub"></p></div>
     <div class="cards" id="m-cards"></div>
     <div class="two">
-      <div class="panel"><div class="ph"><h3>Market share, NSE vs BSE</h3><span>selected months · change vs same months last year</span></div><div class="ms" id="m-share"></div></div>
-      <div class="panel"><div class="ph"><h3>What drives revenue</h3><span>share of transaction revenue, selected months</span></div><div id="m-drv"></div></div>
+      <div class="panel"><div class="ph"><h3 class="flex items-center gap-2"><i data-lucide="pie-chart" class="ic" style="color:var(--bse)"></i>Market share, NSE vs BSE</h3><span>selected months · change vs same months last year</span></div><div class="ms" id="m-share"></div></div>
+      <div class="panel"><div class="ph"><h3 class="flex items-center gap-2"><i data-lucide="zap" class="ic" style="color:var(--s2)"></i>What drives revenue</h3><span>share of transaction revenue, selected months</span></div><div id="m-drv"></div></div>
     </div>
-    <div class="panel"><div class="ph"><h3 id="m-ct"></h3><span>monthly · selected months highlighted · hover for detail</span></div>
+    <div class="panel"><div class="ph"><h3 class="flex items-center gap-2"><i data-lucide="bar-chart-3" class="ic" style="color:var(--blue)"></i><span id="m-ct"></span></h3><span>monthly · selected months highlighted · hover for detail</span></div>
       <div class="quick" id="m-cm" style="margin-bottom:8px"></div><div class="lg" id="m-cl"></div><div class="cv" id="m-chart"></div></div>
-    <div class="ph" style="margin-top:6px"><h3>Month by month: NSE and BSE side by side</h3><span>ADTO = average daily turnover, ₹ crore</span></div>
+    <div class="ph" style="margin-top:6px"><h3 class="flex items-center gap-2"><i data-lucide="table-2" class="ic" style="color:var(--blue)"></i>Month by month: NSE and BSE side by side</h3><span class="flex items-center gap-1"><i data-lucide="info" class="ic sm"></i>ADTO = average daily turnover, ₹ crore · small figure under each number = change vs a year ago</span></div>
     <div class="mx" id="m-mx"></div>
   </section>
 
@@ -128,10 +144,10 @@ footer{color:var(--mute);font-size:12px;border-top:1px solid var(--line);padding
     <div class="ttl"><h2 id="e-title"></h2><p id="e-sub"></p></div>
     <div class="cards" id="e-cards"></div>
     <div class="two">
-      <div class="panel"><div class="ph"><h3>Revenue by segment</h3><span>₹ cr · share · YoY</span></div><div class="mix" id="e-mix"></div></div>
-      <div class="panel"><div class="ph"><h3 id="e-ct"></h3><span>monthly, ₹ cr</span></div><div class="lg" id="e-cl"></div><div class="cv" id="e-chart"></div></div>
+      <div class="panel"><div class="ph"><h3 class="flex items-center gap-2"><i data-lucide="layers" class="ic" style="color:var(--blue)"></i>Revenue by segment</h3><span>₹ cr · share · YoY</span></div><div class="mix" id="e-mix"></div></div>
+      <div class="panel"><div class="ph"><h3 class="flex items-center gap-2"><i data-lucide="bar-chart-3" class="ic" style="color:var(--blue)"></i><span id="e-ct"></span></h3><span>monthly, ₹ cr</span></div><div class="lg" id="e-cl"></div><div class="cv" id="e-chart"></div></div>
     </div>
-    <div class="ph" style="margin-top:6px"><h3>Selected months compared</h3><span>₹ crore unless stated · small figure = YoY</span></div>
+    <div class="ph" style="margin-top:6px"><h3 class="flex items-center gap-2"><i data-lucide="table-2" class="ic" style="color:var(--blue)"></i>Selected months compared</h3><span>₹ crore unless stated · small figure = YoY</span></div>
     <div class="mx" id="e-mx"></div>
   </section>
 </main>
@@ -200,7 +216,9 @@ function G(v,unit="%"){if(v==null||!isFinite(v)) return '<span class="na">n.a.</
 const ad=(x,k)=>x.days?x.act[k]/x.days:null;
 const prem=x=>x.act[2]>0?x.act[3]/x.act[2]*100:null;
 const shr=(b,n)=>b+n>0?b/(b+n)*100:null;
-const btn=(label,on,fn,attr="aria-pressed")=>{const b=document.createElement("button"); b.innerHTML=label; b.setAttribute(attr,attr==="aria-current"?(on?"page":"false"):!!on); b.onclick=fn; return b};
+const btn=(label,on,fn,attr="aria-pressed")=>{const b=document.createElement("button"); b.innerHTML=label; b.setAttribute(attr,attr==="aria-current"?(on?"page":"false"):!!on); b.onclick=fn;
+  if(attr==="aria-pressed") b.classList.add(on?"tactile":"soft"); return b};
+const icon=(n,cls="ic sm")=>`<i data-lucide="${n}" class="${cls}"></i>`;
 function setHash(){history.replaceState(null,"","#"+new URLSearchParams({p:S.tab,m:S.sel.join(","),y:S.yoy?"1":"0"}).toString())}
 function go(ch){Object.assign(S,ch); setHash(); render()}
 
@@ -219,11 +237,21 @@ function picker(){
   const yoyOf=ks=>ks.map(k=>{const x=mOf(k); return `${x.y-1}-${String(x.m).padStart(2,"0")}`}).filter(mOf);
   const Q=[["Last 3 months",lastN(3)],["Last 6 months",lastN(6)],["Last 12 months",lastN(12)],[fyLab(fyNow)+" to date",fyKeys(fyNow)],[fyLab(fyNow-1),fyKeys(fyNow-1)],
     ["This month vs a year ago",[...yoyOf(lastN(1)),...lastN(1)]],["Last 3 vs a year ago",[...yoyOf(lastN(3)),...lastN(3)]]];
-  $("quick").replaceChildren(...Q.map(([l,ks])=>btn(l,false,()=>go({sel:[...new Set(ks)].sort()}))));
-  $("cmp").replaceChildren(btn("Show YoY under each month",S.yoy,()=>go({yoy:true})),btn("Hide YoY",!S.yoy,()=>go({yoy:false})));
+  const QI=["history","history","history","calendar","calendar","git-compare","git-compare"];
+  $("quick").replaceChildren(...Q.map(([l,ks],i)=>btn(`<span class="inline-flex items-center gap-1.5">${icon(QI[i])}${l}</span>`,false,()=>go({sel:[...new Set(ks)].sort()}))));
+  $("chips").innerHTML=S.sel.map(k=>`<span>${mLab(mOf(k))}<button data-k="${k}" title="Remove ${mLab(mOf(k))}" aria-label="Remove ${mLab(mOf(k))}">${icon("x","ic sm")}</button></span>`).join("");
+  $("chips").querySelectorAll("button").forEach(b=>b.onclick=()=>{const s=S.sel.filter(z=>z!==b.dataset.k); if(s.length) go({sel:s})});
+  $("cmp").replaceChildren(btn(`<span class="inline-flex items-center gap-1.5">${icon("trending-up")}Show YoY</span>`,S.yoy,()=>go({yoy:true})),btn(`<span class="inline-flex items-center gap-1.5">${icon("eye-off")}Hide YoY</span>`,!S.yoy,()=>go({yoy:false})));
   const n=S.sel.length; $("pk-sum").textContent=`${n} month${n>1?"s":""} selected`;
 }
 
+/* ----- plain-English notes shown on hover ----- */
+const GLOSS=[["Premium %","Options premium turnover divided by options notional turnover: how much premium changes hands per unit of notional."],
+  ["Premium ADTO","Average daily options premium turnover, ₹ crore. Exchange options fees are charged on premium, so this drives most revenue."],
+  ["Notional ADTO","Average daily options notional turnover (strike × lot size × contracts)."],
+  ["share","BSE as a % of NSE + BSE combined for that measure."],["ADTO","Average daily turnover over the month's trading days, ₹ crore."],
+  ["per ₹ cr of premium","Revenue the exchange earns per ₹1 crore of options premium traded (both sides)."],
+  ["Revenue a day","Transaction revenue divided by trading days."],["orders a day","Average mutual fund orders (subscriptions + redemptions) per trading day."]];
 /* ----- comparison matrix ----- */
 function matrix(el,rows){
   const ms=S.sel.map(mOf).sort((p,q)=>p.k<q.k?-1:1), multi=ms.length>1;
@@ -233,7 +261,8 @@ function matrix(el,rows){
   const cache=new Map(); const F=(c,ex,old)=>{const k=cols.indexOf(c)+ex.key+old; if(!cache.has(k)) cache.set(k,old?c.old(ex):c.get(ex)); return cache.get(k)};
   for(const r of rows){
     if(r.grp){h+=`<tr class="grp"><td colspan="${cols.length+1}">${r.grp}</td></tr>`; continue}
-    h+=`<tr class="${r.key?"key":""}"><td>${r.n}${r.u?`<small>${r.u}</small>`:""}</td>`;
+    const tipx=GLOSS.find(([w])=>r.n.includes(w)); 
+    h+=`<tr class="${r.key?"key":""}"><td>${r.n}${r.u?`<small>${r.u}</small>`:""}${tipx?`<span class="info" title="${tipx[1]}">${icon("info","ic sm")}</span>`:""}</td>`;
     for(const c of cols){const v=r.v(x=>F(c,x,false)), o=r.v(x=>F(c,x,true));
       const y=S.yoy?`<span class="y">${r.pp?G(v!=null&&o!=null?v-o:null,"pp"):G(gr(v,o))}</span>`:"";
       h+=`<td${c.tot?' style="border-left:1px solid var(--line2)"':""}>${r.f(v)}${y}</td>`}
@@ -275,7 +304,8 @@ function market(){
     ["NSE revenue",`₹${f0(n.tot)} cr`,`${G(gr(n.tot,no.tot))} YoY`],["BSE revenue",`₹${f0(b.tot)} cr`,`${G(gr(b.tot,bo.tot))} YoY`],
     ["Options premium ADTO",`₹${f0(ad(n,3)+ad(b,3))} cr`,`NSE ${f0(ad(n,3))} · BSE ${f0(ad(b,3))}`],
     ["BSE share of options premium",fp(shr(b.act[3],n.act[3])),`${G(shr(b.act[3],n.act[3])-shr(bo.act[3],no.act[3]),"pp")} vs a year ago`]];
-  $("m-cards").innerHTML=C.map(([t,v,e,h])=>`<div class="card${h?" hero":""}"><small>${t}</small><b>${v}</b><em>${e}</em></div>`).join("");
+  const MI=["indian-rupee","building-2","landmark","activity","pie-chart"];
+  $("m-cards").innerHTML=C.map(([t,v,e,h],i)=>`<div class="card${h?" hero":""}"><span class="kic">${icon(MI[i],"ic")}</span><small>${t}</small><b>${v}</b><em>${e}</em></div>`).join("");
   const R=[["Options premium","ADTO ₹ cr",ad(n,3),ad(b,3),shr(b.act[3],n.act[3]),shr(bo.act[3],no.act[3]),f0],
     ["Options notional","ADTO ₹ lakh cr",ad(n,2)/1e5,ad(b,2)/1e5,shr(b.act[2],n.act[2]),shr(bo.act[2],no.act[2]),v=>f2(v)],
     ["Cash","ADTO ₹ cr",ad(n,0),ad(b,0),shr(b.act[0],n.act[0]),shr(bo.act[0],no.act[0]),f0],
@@ -299,7 +329,6 @@ function market(){
     pn:["Premium as % of notional",[{n:"NSE",c:"var(--nse)",v:x=>prem(mFig(EX.nse,x))},{n:"BSE",c:"var(--bse)",v:x=>prem(mFig(EX.bse,x))}],null,v=>v.toFixed(2)+"%"]};
   const [t,ser,ln,fmt]=M[S.metric]; $("m-ct").textContent=t;
   $("m-cm").replaceChildren(...[["prem","Options premium"],["rev","Revenue"],["cash","Cash"],["pn","Premium % of notional"]].map(([k,l])=>btn(l,S.metric===k,()=>go({metric:k}))));
-  [...$("m-cm").children].forEach(b=>{if(b.getAttribute("aria-pressed")==="true"){b.style.background="var(--blue)";b.style.borderColor="var(--blue)"}});
   legend($("m-cl"),[...ser.map(s=>[s.n,s.c]),...(ln?[[ln.n+" (right axis)",ln.c,1]]:[])]);
   bars($("m-chart"),ser,false,fmt,ln);
   const N=g=>g(EX.nse), Bx=g=>g(EX.bse);
@@ -329,7 +358,8 @@ function exScreen(ex){
   const C=[["Transaction revenue",`₹${f0(x.tot)} cr`,`${G(gr(x.tot,o.tot))} YoY`,1],["Revenue a day",`₹${f2(x.tot/Math.max(x.days,1))} cr`,`${G(gr(x.tot/x.days,o.tot/o.days))} YoY`],
     ["Options premium ADTO",`₹${f0(ad(x,3))} cr`,`${G(gr(ad(x,3),ad(o,3)))} YoY`],["Premium % of notional",fp(prem(x),3),`${G(prem(x)-prem(o),"pp")} vs a year ago`],
     ["Cash ADTO",`₹${f0(ad(x,0))} cr`,`${G(gr(ad(x,0),ad(o,0)))} YoY`]];
-  $("e-cards").innerHTML=C.map(([t,v,e,h])=>`<div class="card${h?" hero":""}"><small>${t}</small><b>${v}</b><em>${e}</em></div>`).join("");
+  const EI=["indian-rupee","calendar-days","activity","percent","banknote"];
+  $("e-cards").innerHTML=C.map(([t,v,e,h],i)=>`<div class="card${h?" hero":""}"><span class="kic">${icon(EI[i],"ic")}</span><small>${t}</small><b>${v}</b><em>${e}</em></div>`).join("");
   const mxv=Math.max(...x.seg);
   $("e-mix").innerHTML=ex.segs.map((s,k)=>`<div class="mixr"><span>${s.n}</span><div class="trk"><i style="width:${x.seg[k]/mxv*100}%;background:${s.c}"></i></div><span class="v">${f2(x.seg[k])}</span><span class="p">${fp(x.tot?x.seg[k]/x.tot*100:0,0)}</span><span class="g">${G(gr(x.seg[k],o.seg[k]))}</span></div>`).join("");
   $("e-ct").textContent=`${ex.name} revenue by month`;
@@ -349,11 +379,12 @@ function exScreen(ex){
 }
 
 function render(){
-  $("tabs").replaceChildren(...[["market","Market overview",""],["nse","NSE","var(--nse)"],["bse","BSE","var(--bse)"]].map(([k,v,c])=>btn((c?`<i style="background:${c}"></i>`:"")+v,S.tab===k,()=>go({tab:k}),"aria-current")));
+  $("tabs").replaceChildren(...[["market","Market overview","layout-dashboard",""],["nse","NSE","building-2","var(--nse)"],["bse","BSE","landmark","var(--bse)"]].map(([k,v,ic,c])=>btn(`<span class="inline-flex items-center gap-2"><i data-lucide="${ic}" class="ic" style="${c?"color:"+c:""}"></i>${v}</span>`,S.tab===k,()=>go({tab:k}),"aria-current")));
   $("asof").innerHTML=`NSE to <b>${nice(EX.nse.ASOF)}</b> · BSE to <b>${nice(EX.bse.ASOF)}</b>`;
   picker();
   $("s-market").hidden=S.tab!=="market"; $("s-ex").hidden=S.tab==="market";
   if(S.tab==="market") market(); else exScreen(EX[S.tab]);
+  if(window.lucide) lucide.createIcons();
 }
 $("foot").innerHTML=`Preview of the new layout, built from the same data as the <a href="./" style="color:var(--blue)">current site</a>. Built ${D.built}. Estimates of transaction-charge revenue from daily exchange turnover × charge rates.`;
 addEventListener("resize",()=>render());
