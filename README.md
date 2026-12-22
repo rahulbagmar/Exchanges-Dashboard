@@ -23,8 +23,9 @@ Run it by hand: **Actions → Daily update → Run workflow** (optionally with a
 - `data/nse_eq.csv`, `nse_com.csv`, `nse_mf.csv`, `nseix.csv`, `bse_fy27.csv`: FY27 daily figures
 - `data/nse_hist.csv`: NSE FY23–FY26 daily revenue, frozen from `aa.xlsx` (`scripts/freeze_history.py`)
 - `data/bse_hist.csv`: BSE FY23–FY26 daily revenue from the BSE workbook
-- `data/nse_mf_reported.csv` (Rs cr) and `data/bse_mf_reported.csv` (Rs mn): reported MF revenue by quarter; type a
-  new quarter's figure in and commit, and the MF rate per order updates on the next build
+- `data/bse_mf_reported.csv` (Rs mn): reported BSE StAR MF revenue by quarter, from 'Transaction Charges' B90-B93 of the
+  BSE workbook; a blank quarter carries the previous quarter's rate
+- `data/nse_mf_reported.csv`: not used. NSE MF is subscription orders x the rate in `config/rates.json`
 - `config/rates.json`: FY27 rates (NSE per crore per side; BSE cash buckets, options per crore of premium)
 - `scripts/build_site.py`: builds `site/public/index.html` from `site/template.html`
 - `pc/`: the PC job (`daily_pc.py`, scheduled by `setup_task.ps1`) and the Excel rebuild scripts it runs
