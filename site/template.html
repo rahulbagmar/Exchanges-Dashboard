@@ -64,6 +64,7 @@ h2{font:500 15px Poppins,sans-serif;margin:0 0 4px}
 .fam h3{font:500 14px Poppins,sans-serif;margin:0 0 4px}
 .fam h3 i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
 .tile small i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:0}
+.pair.p3{grid-template-columns:1fr 1fr 1fr}
 .pair h3{font:500 14px Poppins,sans-serif;margin:0 0 4px}
 .filters{display:grid;grid-template-columns:auto 1fr;gap:14px 20px;align-items:center;padding:20px;background:#12151c;border:1px solid #232833;border-radius:8px;margin-top:0;user-select:none}
 .filters>span{color:#9aa3b2}
@@ -301,7 +302,7 @@ function sections(sel,n,b,no,bo){
   let TAG="all"; const sec=(t,lead,html)=>out.push({t:TAG,h:`<section class="sec2"><h2>${t}</h2><p class="lead">${lead}</p>${html}</section>`});
   /* one panel holding two bar charts side by side; each chart: [title, ex, value fn, format, under-label fn, runrate?] */
   const pair=(charts,legend)=>{const id="c"+later.length; later.push([id,charts]);
-    return `<div class="pnl"><div class="lgd">${legend}</div><div class="pair">${charts.map((c,i)=>`<div><h3>${c[0]}</h3><div class="cv" id="${id}_${i}"></div></div>`).join("")}</div></div>`};
+    return `<div class="pnl"><div class="lgd">${legend}</div><div class="pair${charts.length===3?" p3":""}">${charts.map((c,i)=>`<div><h3>${c[0]}</h3><div class="cv" id="${id}_${i}"></div></div>`).join("")}</div></div>`};
   const lg=(rr,txt,col="var(--blue)")=>`<span><i style="background:${col}"></i>Actual</span><em>${txt}</em>`;
   const grow=(c)=>(p,i,vals)=>i?up(gr(vals[i],vals[i-1])):"";
   const sel1=ps[0], selN=ps.at(-1);
@@ -315,12 +316,44 @@ function sections(sel,n,b,no,bo){
   /* futures: MCX data starts on 2 Jan 2023, so FY23 and earlier periods are partial */
   const fyo=(c,o)=>ps.some(p=>oldStart(p)<MFIRST)?"no full period a year earlier":up(gr(c,o))+" vs a year ago";
   const mnote=pre(0)?"MCX options data starts on 2 Sep 2024, so periods before that show futures revenue only.":"MCX options data starts on 2 Sep 2024.";
+  /* MCX sections: on the MCX tab, and under Commodity on Market (mk) */
+  const mcxSecs=(tag,mk)=>{
+    const x=msum(), o=msum(1), ex=EX.mcx, mpart=ps.some(p=>p.b>ex.ASOF);
+    TAG=tag;
+    sec(mk?"MCX revenue":"Revenue",`MCX's estimated transaction revenue: futures turnover × ₹${D.mcx_rates.fut} and options premium × ₹${f0(D.mcx_rates.opt)} per crore, both sides. ${mnote}${mpart?" The latest period is still in progress, so its bar shows revenue to date only.":""}`,
+      `<div class="tiles">${tile("Revenue","₹"+f0(x.tot)+" cr",myo(x.tot,o.tot),1)}${tile("Options revenue","₹"+f0(x.seg[0])+" cr",x.tot?fp(x.seg[0]/x.tot*100,0)+" of revenue":"")}
+        ${tile("Futures revenue","₹"+f0(x.seg[1])+" cr",fyo(x.seg[1],o.seg[1]))}${tile("Revenue a day","₹"+f2(x.tot/x.days)+" cr",myo(x.tot/x.days,o.tot/o.days))}</div>`+
+      pair([["Total revenue",ex,z=>z.tot,f0,mgrow(),1],["Options revenue",ex,z=>z.seg[0],f0,mgrow(),1]],lg(1,"Growth under each bar is against the bar before it"+(pre(0)?"; none is shown where the bar before starts before 2 Sep 2024":""),"var(--mcx)")));
+    { const fx=ps.reduce((a,p)=>add(a,fig(MF,p)),{seg:FAMS.map(()=>0),act:[0,0,0,0,0],tot:0,days:0}),
+        fo=ps.reduce((a,p)=>add(a,fig(MF,p,1)),{seg:FAMS.map(()=>0),act:[0,0,0,0,0],tot:0,days:0});
+      const dot=k=>`<i style="background:${FCOL[k]}"></i>`;
+      const rowsH=ps.map(p=>{const z=fig(MF,p); return `<div class="sr"><span>${p.lab}</span><div class="sb">${FAMS.map((nm,k)=>{const w=z.tot?z.seg[k]/z.tot*100:0;
+        return w>0?`<i style="width:${w}%;background:${FCOL[k]}" title="${nm}: ${w.toFixed(1)}% · ₹${f2(z.seg[k])} cr">${w>=8?Math.round(w)+"%":""}</i>`:""}).join("")}</div><em>₹${f0(z.tot)} cr</em></div>`}).join("");
+      const famLater="c"+later.length; later.push([famLater,FAMS.map((nm,k)=>[nm+", ₹ cr",MF,z=>z.seg[k],f2,mgrow(),1,FCOL[k]])]);
+      sec(mk?"MCX by commodity":"By commodity",`Where MCX's revenue comes from: crude (CRUDEOIL + mini), gold (all gold contracts), silver (SILVER, SILVERM, SILVERMIC), natural gas (+ mini), and base metals and everything else. ${pre(0)?"Before 2 Sep 2024 this is futures revenue only.":""}`,
+        `<div class="tiles" style="grid-template-columns:repeat(5,1fr)">${FAMS.map((nm,k)=>tile(dot(k)+nm,"₹"+f0(fx.seg[k])+" cr",`${fx.tot?fp(fx.seg[k]/fx.tot*100,1):"–"} of revenue<br>${myo(fx.seg[k],fo.seg[k])}`,k===0)).join("")}</div>`+
+        `<div class="pnl"><div class="lgd">${FAMS.map((nm,k)=>`<span>${dot(k).replace("<i ","<i ")}${nm}</span>`).join("")}<em>Share of MCX revenue in each period</em></div><div class="stk">${rowsH}</div></div>`+
+        `<div class="pnl"><div class="lgd"><em>Revenue by commodity. Growth under each bar is against the bar before it</em></div><div class="fam">${FAMS.map((nm,k)=>`<div><h3>${dot(k)}${nm}, ₹ cr</h3><div class="cv" id="${famLater}_${k}"></div></div>`).join("")}</div></div>`); }
+    sec(mk?"MCX options":"Options","Premium as a % of notional, and the premium traded each day. MCX options data starts on 2 Sep 2024.",
+      `<div class="tiles">${tile("Premium % of notional",fp(prem(x),3),pre(1)?"no options data a year earlier":"was "+fp(prem(o),3)+" a year ago",1)}${tile("Premium ADTO","₹"+f0(ad(x,3))+" cr",myo(ad(x,3),ad(o,3)))}
+        ${tile("Notional ADTO","₹"+f2(ad(x,2)/1e5)+" L cr",myo(ad(x,2),ad(o,2)))}${tile("Revenue per ₹ cr of premium","₹"+f0(x.seg[0]*1e7/x.act[3]),"both sides")}</div>`+
+      pair([["Premium as % of notional",ex,prem,v=>v.toFixed(3)+"%",(p,i,vals)=>i&&vals[i-1]?upp(vals[i]-vals[i-1]):""],["Premium ADTO, ₹ cr",ex,z=>ad(z,3),f0,mgrow()]],lg(0,"Change under each bar is against the bar before it","var(--mcx)")));
+    sec(mk?"MCX futures":"Futures","Average daily commodity and index futures turnover (FUTCOM + FUTIDX).",
+      `<div class="tiles">${tile("Futures ADTO","₹"+f0(ad(x,1))+" cr",fyo(ad(x,1),ad(o,1)),1)}${tile("Futures revenue","₹"+f0(x.seg[1])+" cr",fyo(x.seg[1],o.seg[1]))}
+        ${tile("Futures ADTO a year ago","₹"+f0(ad(o,1))+" cr","same periods")}${tile("Trading days",f0(x.days),"")}</div>`+
+      pair([["Futures ADTO, ₹ cr",ex,z=>ad(z,1),f0,mgrow(MFIRST)],["Futures revenue, ₹ cr",ex,z=>z.seg[1],f0,mgrow(MFIRST),1]],lg(1,"Growth under each bar is against the bar before it"+(ps.some(p=>p.a<MFIRST)?"; MCX data starts on 2 Jan 2023, so FY23 is Jan–Mar only":""),"var(--mcx)")));
+  };
   if(isM){
     const sN=shr(b.tot,n.tot), sNo=shr(bo.tot,no.tot);
+    const m0=msum(), m0o=msum(1);
     sec("Revenue",`Estimated transaction revenue for the ${ps.length} selected period${ps.length>1?"s":""}.${partial?" The latest period is still in progress, so its bar shows revenue to date only.":""}`,
-      `<div class="tiles">${tile("NSE revenue","₹"+f0(n.tot)+" cr",up(gr(n.tot,no.tot))+" vs a year ago")}${tile("BSE revenue","₹"+f0(b.tot)+" cr",up(gr(b.tot,bo.tot))+" vs a year ago")}
-        ${tile("BSE share of revenue",fp(sN),upp(sN-sNo)+" vs a year ago",1)}${tile("Combined revenue","₹"+f0(n.tot+b.tot)+" cr",up(gr(n.tot+b.tot,no.tot+bo.tot))+" vs a year ago")}</div>`+
-      pair([["NSE",EX.nse,x=>x.tot,f0,grow(),1],["BSE",EX.bse,x=>x.tot,f0,grow(),1]],lg(1,"Growth under each bar is against the bar before it")));
+      `<div class="tiles" style="grid-template-columns:repeat(5,1fr)">${tile("NSE revenue","₹"+f0(n.tot)+" cr",up(gr(n.tot,no.tot))+" vs a year ago")}${tile("BSE revenue","₹"+f0(b.tot)+" cr",up(gr(b.tot,bo.tot))+" vs a year ago")}
+        ${tile("MCX revenue","₹"+f0(m0.tot)+" cr",myo(m0.tot,m0o.tot))}${tile("BSE share of NSE + BSE",fp(sN),upp(sN-sNo)+" vs a year ago",1)}${tile("All three","₹"+f0(n.tot+b.tot+m0.tot)+" cr",pre(1)?"no MCX options data a year earlier":up(gr(n.tot+b.tot+m0.tot,no.tot+bo.tot+m0o.tot))+" vs a year ago")}</div>`+
+      pair([["NSE",EX.nse,x=>x.tot,f0,grow(),1],["BSE",EX.bse,x=>x.tot,f0,grow(),1],["MCX",EX.mcx,x=>x.tot,f0,mgrow(),1]],lg(1,"Growth under each bar is against the bar before it")));
+    sec("Revenue a day","Average revenue per trading day, ₹ crore, and how much of each exchange's revenue comes from options.",
+      `<div class="tiles">${tile("NSE a day","₹"+f2(n.tot/n.days)+" cr",up(gr(n.tot/n.days,no.tot/no.days))+" vs a year ago")}${tile("BSE a day","₹"+f2(b.tot/b.days)+" cr",up(gr(b.tot/b.days,bo.tot/bo.days))+" vs a year ago")}
+        ${tile("MCX a day","₹"+f2(m0.tot/m0.days)+" cr",myo(m0.tot/m0.days,m0o.tot/m0o.days))}${tile("Options share of revenue",`NSE ${fp(n.seg[0]/n.tot*100,0)} · BSE ${fp(b.seg[0]/b.tot*100,0)} · MCX ${m0.tot?fp(m0.seg[0]/m0.tot*100,0):"–"}`,"",1)}</div>`+
+      pair([["NSE, ₹ cr a day",EX.nse,x=>x.days?x.tot/x.days:null,f2,grow()],["BSE, ₹ cr a day",EX.bse,x=>x.days?x.tot/x.days:null,f2,grow()],["MCX, ₹ cr a day",EX.mcx,x=>x.days?x.tot/x.days:null,f2,mgrow()]],lg(0,"Growth under each bar is against the bar before it")));
     TAG="fno";
     const fN=x=>x.seg[0]+x.seg[2], fB=x=>x.seg[0];
     sec("F&O revenue","Futures and options revenue. BSE charges no futures fee, so its F&O revenue is options alone.",
@@ -336,6 +369,11 @@ function sections(sel,n,b,no,bo){
       `<div class="tiles">${tile("NSE",fp(rN,3),"was "+fp(prem(no),3)+" a year ago")}${tile("BSE",fp(rB,3),"was "+fp(prem(bo),3)+" a year ago")}
         ${tile("BSE relative to NSE",(rB/rN).toFixed(2)+"×","was "+(prem(bo)/prem(no)).toFixed(2)+"× a year ago",1)}${tile("BSE share of notional",fp(shr(b.act[2],n.act[2])),upp(shr(b.act[2],n.act[2])-shr(bo.act[2],no.act[2]))+" vs a year ago")}</div>`+
       pair([["NSE",EX.nse,prem,v=>v.toFixed(3)+"%",(p,i,vals)=>""],["BSE",EX.bse,prem,v=>v.toFixed(3)+"%",(p)=>{const r=prem(fig(EX.bse,p))/prem(fig(EX.nse,p)); return isFinite(r)?r.toFixed(2)+"× NSE":""}]],lg(0,"Under each BSE bar: BSE's ratio relative to NSE")));
+    TAG="fno detail";
+    sec("Options activity","Each exchange's own options volumes. Premium is shown per exchange only; compare exchanges on premium as a % of notional above.",
+      `<div class="tiles">${tile("NSE premium ADTO","₹"+f0(ad(n,3))+" cr",up(gr(ad(n,3),ad(no,3)))+" vs a year ago")}${tile("BSE premium ADTO","₹"+f0(ad(b,3))+" cr",up(gr(ad(b,3),ad(bo,3)))+" vs a year ago")}
+        ${tile("Notional ADTO",`NSE ₹${f2(ad(n,2)/1e5)} · BSE ₹${f2(ad(b,2)/1e5)} L cr`,"",1)}${tile("Revenue per ₹ cr of premium",`NSE ₹${f0(n.seg[0]*1e7/n.act[3])} · BSE ₹${f0(b.seg[0]*1e7/b.act[3])}`,"both sides")}</div>`+
+      pair([["NSE options revenue, ₹ cr",EX.nse,x=>x.seg[0],f0,grow(),1],["BSE options revenue, ₹ cr",EX.bse,x=>x.seg[0],f0,grow(),1]],lg(1,"Growth under each bar is against the bar before it")));
     TAG="all";
     const shareRow=(k,l)=>{const s1=shr(b.act[k],n.act[k]), s0=shr(bo.act[k],no.act[k]); return tile(l,`NSE ${fp(100-s1,0)} · BSE ${fp(s1,0)}`,"BSE "+upp(s1-s0)+" vs a year ago")};
     sec("Market share","How each market splits between NSE and BSE.",
@@ -349,48 +387,32 @@ function sections(sel,n,b,no,bo){
       pair([["NSE",EX.nse,x=>x.seg[1],f2,grow(),1],["BSE",EX.bse,x=>x.seg[1],f2,grow(),1]],lg(1,"Growth under each bar is against the bar before it")));
     sec("Cash market","Average daily turnover in the equity cash market, ₹ crore.",
       `<div class="tiles">${tile("NSE cash ADTO","₹"+f0(ad(n,0))+" cr",up(gr(ad(n,0),ad(no,0)))+" vs a year ago")}${tile("BSE cash ADTO","₹"+f0(ad(b,0))+" cr",up(gr(ad(b,0),ad(bo,0)))+" vs a year ago")}
-        ${tile("BSE share of cash",fp(shr(b.act[0],n.act[0])),upp(shr(b.act[0],n.act[0])-shr(bo.act[0],no.act[0]))+" vs a year ago",1)}${tile("Trading days",f0(n.days),"in the selected periods")}</div>`+
+        ${tile("BSE share of cash",fp(shr(b.act[0],n.act[0])),upp(shr(b.act[0],n.act[0])-shr(bo.act[0],no.act[0]))+" vs a year ago",1)}${tile("Cash share of revenue",`NSE ${fp(n.seg[1]/n.tot*100,1)} · BSE ${fp(b.seg[1]/b.tot*100,1)}`,"of each exchange's revenue")}</div>`+
       pair([["NSE",EX.nse,x=>ad(x,0),f0,grow()],["BSE",EX.bse,x=>ad(x,0),f0,grow()]],lg(0,"Growth under each bar is against the bar before it")));
     TAG="mf";
     sec("Mutual fund platforms","Orders a day on NSE MF Invest and BSE StAR MF, in lakh.",
       `<div class="tiles">${tile("NSE orders a day",lakh(ad(n,4)),up(gr(ad(n,4),ad(no,4)))+" vs a year ago")}${tile("BSE orders a day",lakh(ad(b,4)),up(gr(ad(b,4),ad(bo,4)))+" vs a year ago")}
         ${tile("BSE share of orders",fp(shr(b.act[4],n.act[4])),upp(shr(b.act[4],n.act[4])-shr(bo.act[4],no.act[4]))+" vs a year ago",1)}${tile("MF revenue","NSE ₹"+f2(n.seg[4])+" · BSE ₹"+f2(b.seg[2])+" cr","")}</div>`+
       pair([["NSE",EX.nse,x=>ad(x,4)/1e5,v=>v.toFixed(1)+" L",grow()],["BSE",EX.bse,x=>ad(x,4)/1e5,v=>v.toFixed(1)+" L",grow()]],lg(0,"Growth under each bar is against the bar before it")));
+    TAG="mf detail";
+    sec("Mutual fund revenue","Revenue from NSE MF Invest and BSE StAR MF, ₹ crore.",
+      `<div class="tiles">${tile("NSE MF revenue","₹"+f2(n.seg[4])+" cr",up(gr(n.seg[4],no.seg[4]))+" vs a year ago")}${tile("BSE StAR MF revenue","₹"+f2(b.seg[2])+" cr",up(gr(b.seg[2],bo.seg[2]))+" vs a year ago",1)}
+        ${tile("Revenue per order",`NSE ₹${(n.seg[4]*1e7/n.act[4]).toFixed(2)} · BSE ₹${(b.seg[2]*1e7/b.act[4]).toFixed(2)}`,"")}${tile("Share of revenue",`NSE ${fp(n.seg[4]/n.tot*100,1)} · BSE ${fp(b.seg[2]/b.tot*100,1)}`,"of each exchange's revenue")}</div>`+
+      pair([["NSE MF revenue, ₹ cr",EX.nse,x=>x.seg[4],f2,grow(),1],["BSE StAR MF revenue, ₹ cr",EX.bse,x=>x.seg[2],f2,grow(),1]],lg(1,"Growth under each bar is against the bar before it")));
     TAG="com";
-    const m=msum(), mo=msum(1), nc=n.seg[6], nco=no.seg[6];
-    sec("MCX",`MCX's estimated transaction revenue, next to NSE's commodity segment. ${mnote}`,
+    const m=msum(), mo=msum(1), nc=n.seg[6], nco=no.seg[6], sM=shr(m.tot,nc), sMo=shr(mo.tot,nco);
+    sec("Commodity revenue",`MCX against NSE's commodity derivatives segment (NSE's currency and NSE IX revenue are shown separately below). BSE's commodity segment isn't tracked. ${mnote}`,
       `<div class="tiles">${tile("MCX revenue","₹"+f0(m.tot)+" cr",myo(m.tot,mo.tot),1)}${tile("NSE commodity revenue","₹"+f2(nc)+" cr",up(gr(nc,nco))+" vs a year ago")}
-        ${tile("Options share of MCX revenue",m.tot?fp(m.seg[0]/m.tot*100,0):"–","options data from 2 Sep 2024")}${tile("MCX premium % of notional",fp(prem(m),3),pre(1)?"no options data a year earlier":"was "+fp(prem(mo),3)+" a year ago")}</div>`+
-      pair([["MCX revenue, ₹ cr",EX.mcx,x=>x.tot,f0,mgrow(),1],["MCX futures ADTO, ₹ cr",EX.mcx,x=>ad(x,1),f0,mgrow(MFIRST)]],lg(1,"Growth under each bar is against the bar before it","var(--mcx)")));
-    sec("Commodity",`NSE commodity derivatives revenue (NSE also earns from currency and NSE IX, shown alongside). BSE's commodity segment isn't tracked here yet.`,
-      `<div class="tiles">${tile("NSE commodity revenue","₹"+f2(n.seg[6])+" cr",up(gr(n.seg[6],no.seg[6]))+" vs a year ago",1)}${tile("NSE currency revenue","₹"+f2(n.seg[5])+" cr",up(gr(n.seg[5],no.seg[5]))+" vs a year ago")}
-        ${tile("NSE IX revenue","₹"+f2(n.seg[3])+" cr",up(gr(n.seg[3],no.seg[3]))+" vs a year ago")}${tile("Share of NSE revenue",fp((n.seg[6]+n.seg[5]+n.seg[3])/n.tot*100,1),"commodity + currency + NSE IX")}</div>`+
-      pair([["NSE commodity",EX.nse,x=>x.seg[6],f2,grow(),1],["NSE IX",EX.nse,x=>x.seg[3],f2,grow(),1]],lg(1,"Growth under each bar is against the bar before it")));
+        ${tile("MCX share of commodity revenue",fp(sM),pre(1)?"MCX vs NSE commodity":upp(sM-sMo)+" vs a year ago")}${tile("Premium % of notional",`MCX ${fp(prem(m),3)}`,"MCX commodity options")}</div>`+
+      pair([["MCX revenue, ₹ cr",EX.mcx,x=>x.tot,f0,mgrow(),1],["NSE commodity revenue, ₹ cr",EX.nse,x=>x.seg[6],f2,grow(),1]],lg(1,"Growth under each bar is against the bar before it")));
+    mcxSecs("com detail",1);
+    TAG="com detail";
+    sec("NSE currency and NSE IX","NSE's other non-equity segments.",
+      `<div class="tiles">${tile("NSE currency revenue","₹"+f2(n.seg[5])+" cr",up(gr(n.seg[5],no.seg[5]))+" vs a year ago",1)}${tile("NSE IX revenue","₹"+f2(n.seg[3])+" cr",up(gr(n.seg[3],no.seg[3]))+" vs a year ago")}
+        ${tile("NSE commodity revenue","₹"+f2(n.seg[6])+" cr",up(gr(n.seg[6],no.seg[6]))+" vs a year ago")}${tile("Share of NSE revenue",fp((n.seg[6]+n.seg[5]+n.seg[3])/n.tot*100,1),"commodity + currency + NSE IX")}</div>`+
+      pair([["NSE currency revenue, ₹ cr",EX.nse,x=>x.seg[5],f2,grow(),1],["NSE IX revenue, ₹ cr",EX.nse,x=>x.seg[3],f2,grow(),1]],lg(1,"Growth under each bar is against the bar before it")));
   } else if(S.tab==="mcx") {
-    const x=msum(), o=msum(1), ex=EX.mcx, mpart=ps.some(p=>p.b>ex.ASOF);
-    TAG="com fno";
-    sec("Revenue",`MCX's estimated transaction revenue: futures turnover × ₹${D.mcx_rates.fut} and options premium × ₹${f0(D.mcx_rates.opt)} per crore, both sides. ${mnote}${mpart?" The latest period is still in progress, so its bar shows revenue to date only.":""}`,
-      `<div class="tiles">${tile("Revenue","₹"+f0(x.tot)+" cr",myo(x.tot,o.tot),1)}${tile("Options revenue","₹"+f0(x.seg[0])+" cr",x.tot?fp(x.seg[0]/x.tot*100,0)+" of revenue":"")}
-        ${tile("Futures revenue","₹"+f0(x.seg[1])+" cr",fyo(x.seg[1],o.seg[1]))}${tile("Revenue a day","₹"+f2(x.tot/x.days)+" cr",myo(x.tot/x.days,o.tot/o.days))}</div>`+
-      pair([["Total revenue",ex,z=>z.tot,f0,mgrow(),1],["Options revenue",ex,z=>z.seg[0],f0,mgrow(),1]],lg(1,"Growth under each bar is against the bar before it"+(pre(0)?"; none is shown where the bar before starts before 2 Sep 2024":""),"var(--mcx)")));
-    { const fx=ps.reduce((a,p)=>add(a,fig(MF,p)),{seg:FAMS.map(()=>0),act:[0,0,0,0,0],tot:0,days:0}),
-        fo=ps.reduce((a,p)=>add(a,fig(MF,p,1)),{seg:FAMS.map(()=>0),act:[0,0,0,0,0],tot:0,days:0});
-      const dot=k=>`<i style="background:${FCOL[k]}"></i>`;
-      const rowsH=ps.map(p=>{const z=fig(MF,p); return `<div class="sr"><span>${p.lab}</span><div class="sb">${FAMS.map((nm,k)=>{const w=z.tot?z.seg[k]/z.tot*100:0;
-        return w>0?`<i style="width:${w}%;background:${FCOL[k]}" title="${nm}: ${w.toFixed(1)}% · ₹${f2(z.seg[k])} cr">${w>=8?Math.round(w)+"%":""}</i>`:""}).join("")}</div><em>₹${f0(z.tot)} cr</em></div>`}).join("");
-      const famLater="c"+later.length; later.push([famLater,FAMS.map((nm,k)=>[nm+", ₹ cr",MF,z=>z.seg[k],f2,mgrow(),1,FCOL[k]])]);
-      sec("By commodity",`Where MCX's revenue comes from: crude (CRUDEOIL + mini), gold (all gold contracts), silver (SILVER, SILVERM, SILVERMIC), natural gas (+ mini), and base metals and everything else. ${pre(0)?"Before 2 Sep 2024 this is futures revenue only.":""}`,
-        `<div class="tiles" style="grid-template-columns:repeat(5,1fr)">${FAMS.map((nm,k)=>tile(dot(k)+nm,"₹"+f0(fx.seg[k])+" cr",`${fx.tot?fp(fx.seg[k]/fx.tot*100,1):"–"} of revenue<br>${myo(fx.seg[k],fo.seg[k])}`,k===0)).join("")}</div>`+
-        `<div class="pnl"><div class="lgd">${FAMS.map((nm,k)=>`<span>${dot(k).replace("<i ","<i ")}${nm}</span>`).join("")}<em>Share of MCX revenue in each period</em></div><div class="stk">${rowsH}</div></div>`+
-        `<div class="pnl"><div class="lgd"><em>Revenue by commodity. Growth under each bar is against the bar before it</em></div><div class="fam">${FAMS.map((nm,k)=>`<div><h3>${dot(k)}${nm}, ₹ cr</h3><div class="cv" id="${famLater}_${k}"></div></div>`).join("")}</div></div>`); }
-    sec("Options","Premium as a % of notional, and the premium traded each day. MCX options data starts on 2 Sep 2024.",
-      `<div class="tiles">${tile("Premium % of notional",fp(prem(x),3),pre(1)?"no options data a year earlier":"was "+fp(prem(o),3)+" a year ago",1)}${tile("Premium ADTO","₹"+f0(ad(x,3))+" cr",myo(ad(x,3),ad(o,3)))}
-        ${tile("Notional ADTO","₹"+f2(ad(x,2)/1e5)+" L cr",myo(ad(x,2),ad(o,2)))}${tile("Revenue per ₹ cr of premium","₹"+f0(x.seg[0]*1e7/x.act[3]),"both sides")}</div>`+
-      pair([["Premium as % of notional",ex,prem,v=>v.toFixed(3)+"%",(p,i,vals)=>i&&vals[i-1]?upp(vals[i]-vals[i-1]):""],["Premium ADTO, ₹ cr",ex,z=>ad(z,3),f0,mgrow()]],lg(0,"Change under each bar is against the bar before it","var(--mcx)")));
-    sec("Futures","Average daily commodity and index futures turnover (FUTCOM + FUTIDX).",
-      `<div class="tiles">${tile("Futures ADTO","₹"+f0(ad(x,1))+" cr",fyo(ad(x,1),ad(o,1)),1)}${tile("Futures revenue","₹"+f0(x.seg[1])+" cr",fyo(x.seg[1],o.seg[1]))}
-        ${tile("Futures ADTO a year ago","₹"+f0(ad(o,1))+" cr","same periods")}${tile("Trading days",f0(x.days),"")}</div>`+
-      pair([["Futures ADTO, ₹ cr",ex,z=>ad(z,1),f0,mgrow(MFIRST)],["Futures revenue, ₹ cr",ex,z=>z.seg[1],f0,mgrow(MFIRST),1]],lg(1,"Growth under each bar is against the bar before it"+(ps.some(p=>p.a<MFIRST)?"; MCX data starts on 2 Jan 2023, so FY23 is Jan–Mar only":""),"var(--mcx)")));
+    mcxSecs("com fno",0);
   } else {
     const x=S.tab==="nse"?n:b, o=S.tab==="nse"?no:bo;
     sec("Revenue",`${ex.name}'s estimated transaction revenue for the selected periods.${partial?" The latest period is still in progress, so its bar shows revenue to date only.":""}`,
@@ -424,7 +446,8 @@ function sections(sel,n,b,no,bo){
         pair([["Commodity revenue, ₹ cr",ex,z=>z.seg[6],f2,grow(),1],["NSE IX revenue, ₹ cr",ex,z=>z.seg[3],f2,grow(),1]],lg(1,"Growth under each bar is against the bar before it"))) }
   }
   $("segs").replaceChildren(...SEGS.filter(([k])=>TAB_SEGS[S.tab].includes(k)).map(([k,l])=>B(l,S.seg===k,()=>go({seg:k}))));
-  const shown=out.filter(o=>S.seg==="all"?o.t!=="seg-only":o.t.split(" ").includes(S.seg));
+  /* "detail" sections show under their own segment only, so All stays a short overview */
+  const shown=out.filter(o=>S.seg==="all"?!o.t.split(" ").includes("detail"):o.t.split(" ").includes(S.seg));
   $("sections").innerHTML=shown.length?shown.map(o=>o.h).join(""):`<p class="lead" style="padding:30px 0">Nothing tracked for this segment here.</p>`;
   for(const [id,charts] of later) charts.forEach((c,i)=>{const el=$(id+"_"+i); if(el) bar(el,ps,c)});
 }
