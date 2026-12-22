@@ -55,6 +55,15 @@ h2{font:500 15px Poppins,sans-serif;margin:0 0 4px}
 .pnl{background:#11141b;border:1px solid #232937;border-radius:8px;padding:16px 20px 12px;margin-bottom:16px}
 .pnl .lgd{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--soft);margin-bottom:10px} .pnl .lgd i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:6px} .pnl .lgd em{font-style:normal;color:var(--mute)}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.stk .sr{display:grid;grid-template-columns:96px 1fr 84px;align-items:center;gap:14px;margin:8px 0}
+.stk .sr>span{font-size:12.5px;color:var(--soft)}
+.stk .sb{display:flex;height:28px;border-radius:6px;overflow:hidden;background:#1a1f29}
+.stk .sb i{display:flex;align-items:center;justify-content:center;font:600 11px Poppins,sans-serif;color:#0C0E12;font-style:normal;white-space:nowrap;overflow:hidden}
+.stk .sr>em{font-style:normal;color:var(--mute);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.fam{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px 28px}
+.fam h3{font:500 14px Poppins,sans-serif;margin:0 0 4px}
+.fam h3 i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+.tile small i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:0}
 .pair h3{font:500 14px Poppins,sans-serif;margin:0 0 4px}
 .filters{display:grid;grid-template-columns:auto 1fr;gap:14px 20px;align-items:center;padding:20px;background:#12151c;border:1px solid #232833;border-radius:8px;margin-top:0;user-select:none}
 .filters>span{color:#9aa3b2}
@@ -139,6 +148,9 @@ const EX={
 };
 /* MCX publishes daily option premium only from this day; before it MCX revenue is futures only */
 const MOPT=toDay(D.mcx_rates.opt_start), MFIRST=EX.mcx.days[0];
+/* MCX revenue by commodity family (Rahul's grouping; the families add up to MCX's total) */
+const FAMS=D.mcx_families, FCOL=["#e76624","#e2b740","#aeb6c4","#4784E1","#9887ef"];
+const MF=makeEx("mcxf","MCX",D.mcx,D.mcx_asof,FAMS.map((n,k)=>({n,i:8+k})),[3,4,5,6,7],r=>r[4]>0);
 function span(ex,a,b){
   const A=Math.max(a,FIRST), B=Math.min(b,ex.ASOF), o={seg:ex.segs.map(()=>0),act:[0,0,0,0,0],tot:0,days:0};
   if(A>B) return o;
@@ -251,6 +263,7 @@ function render(){
   else if(S.tab==="mcx") { const E=g=>g(EX.mcx); rows=[
     {sec:"Revenue, ₹ cr"},{n:"Total",key:1,v:g=>E(g).tot,f:f0},{n:"Options",v:g=>E(g).seg[0],f:f0},{n:"Futures",v:g=>E(g).seg[1],f:f0},
     {sec:"Options (from 2 Sep 2024)"},{n:"Premium ADTO, ₹ cr",v:g=>ad(E(g),3),f:f0},{n:"Notional ADTO, ₹ lakh cr",v:g=>ad(E(g),2)/1e5,f:f2},{n:"Premium % of notional",pp:1,v:g=>prem(E(g)),f:v=>fp(v,3)},
+    {sec:"Revenue by commodity, ₹ cr"},...FAMS.map((nm,k)=>({n:nm,v:g=>g(MF).seg[k],f:f2})),
     {sec:"Futures"},{n:"Futures ADTO, ₹ cr",v:g=>ad(E(g),1),f:f0},
     {sec:"Trading days"},{n:"Days",v:g=>E(g).days,f:f0,noy:1}] }
   else { const ex=EX[S.tab], E=g=>g(ex); rows=[
@@ -353,6 +366,16 @@ function sections(sel,n,b,no,bo){
       `<div class="tiles">${tile("Revenue","₹"+f0(x.tot)+" cr",myo(x.tot,o.tot),1)}${tile("Options revenue","₹"+f0(x.seg[0])+" cr",x.tot?fp(x.seg[0]/x.tot*100,0)+" of revenue":"")}
         ${tile("Futures revenue","₹"+f0(x.seg[1])+" cr",fyo(x.seg[1],o.seg[1]))}${tile("Revenue a day","₹"+f2(x.tot/x.days)+" cr",myo(x.tot/x.days,o.tot/o.days))}</div>`+
       pair([["Total revenue",ex,z=>z.tot,f0,mgrow(),1],["Options revenue",ex,z=>z.seg[0],f0,mgrow(),1]],lg(1,"Growth under each bar is against the bar before it"+(pre(0)?"; none is shown where the bar before starts before 2 Sep 2024":""),"var(--mcx)")));
+    { const fx=ps.reduce((a,p)=>add(a,fig(MF,p)),{seg:FAMS.map(()=>0),act:[0,0,0,0,0],tot:0,days:0}),
+        fo=ps.reduce((a,p)=>add(a,fig(MF,p,1)),{seg:FAMS.map(()=>0),act:[0,0,0,0,0],tot:0,days:0});
+      const dot=k=>`<i style="background:${FCOL[k]}"></i>`;
+      const rowsH=ps.map(p=>{const z=fig(MF,p); return `<div class="sr"><span>${p.lab}</span><div class="sb">${FAMS.map((nm,k)=>{const w=z.tot?z.seg[k]/z.tot*100:0;
+        return w>0?`<i style="width:${w}%;background:${FCOL[k]}" title="${nm}: ${w.toFixed(1)}% · ₹${f2(z.seg[k])} cr">${w>=8?Math.round(w)+"%":""}</i>`:""}).join("")}</div><em>₹${f0(z.tot)} cr</em></div>`}).join("");
+      const famLater="c"+later.length; later.push([famLater,FAMS.map((nm,k)=>[nm+", ₹ cr",MF,z=>z.seg[k],f2,mgrow(),1,FCOL[k]])]);
+      sec("By commodity",`Where MCX's revenue comes from: crude (CRUDEOIL + mini), gold (all gold contracts), silver (SILVER, SILVERM, SILVERMIC), natural gas (+ mini), and base metals and everything else. ${pre(0)?"Before 2 Sep 2024 this is futures revenue only.":""}`,
+        `<div class="tiles" style="grid-template-columns:repeat(5,1fr)">${FAMS.map((nm,k)=>tile(dot(k)+nm,"₹"+f0(fx.seg[k])+" cr",`${fx.tot?fp(fx.seg[k]/fx.tot*100,1):"–"} of revenue<br>${myo(fx.seg[k],fo.seg[k])}`,k===0)).join("")}</div>`+
+        `<div class="pnl"><div class="lgd">${FAMS.map((nm,k)=>`<span>${dot(k).replace("<i ","<i ")}${nm}</span>`).join("")}<em>Share of MCX revenue in each period</em></div><div class="stk">${rowsH}</div></div>`+
+        `<div class="pnl"><div class="lgd"><em>Revenue by commodity. Growth under each bar is against the bar before it</em></div><div class="fam">${FAMS.map((nm,k)=>`<div><h3>${dot(k)}${nm}, ₹ cr</h3><div class="cv" id="${famLater}_${k}"></div></div>`).join("")}</div></div>`); }
     sec("Options","Premium as a % of notional, and the premium traded each day. MCX options data starts on 2 Sep 2024.",
       `<div class="tiles">${tile("Premium % of notional",fp(prem(x),3),pre(1)?"no options data a year earlier":"was "+fp(prem(o),3)+" a year ago",1)}${tile("Premium ADTO","₹"+f0(ad(x,3))+" cr",myo(ad(x,3),ad(o,3)))}
         ${tile("Notional ADTO","₹"+f2(ad(x,2)/1e5)+" L cr",myo(ad(x,2),ad(o,2)))}${tile("Revenue per ₹ cr of premium","₹"+f0(x.seg[0]*1e7/x.act[3]),"both sides")}</div>`+
@@ -399,7 +422,7 @@ function sections(sel,n,b,no,bo){
   for(const [id,charts] of later) charts.forEach((c,i)=>{const el=$(id+"_"+i); if(el) bar(el,ps,c)});
 }
 /* single-series bar chart in the reference style: value on top, a note under each label */
-function bar(el,ps,[title,ex,fn,fmt,under,rr]){
+function bar(el,ps,[title,ex,fn,fmt,under,rr,col]){
   const val=p=>ex?fn(fig(ex,p)):fn(p);
   const act=ps.map(val), full=act;
   const W=Math.max(el.clientWidth||480,280), H=250, L=8, R=8, T=26, Bt=46, cw=(W-L-R)/ps.length, bw=Math.min(cw*.55,90);
@@ -407,7 +430,7 @@ function bar(el,ps,[title,ex,fn,fmt,under,rr]){
   let s=`<svg width="${W}" height="${H}"><line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="#2a303c"/>`;
   ps.forEach((p,i)=>{const cx=L+i*cw+cw/2, a=act[i], f=full[i]; if(a==null||!isFinite(a)) return;
     if(f>a*1.0005) s+=`<rect x="${cx-bw/2}" y="${y(f)}" width="${bw}" height="${y(a)-y(f)}" fill="#c9ced8" rx="2"/>`;
-    s+=`<rect x="${cx-bw/2}" y="${y(a)}" width="${bw}" height="${y(0)-y(a)}" fill="${ex?`var(--${ex.key})`:"var(--bse)"}" rx="2"/>`;
+    s+=`<rect x="${cx-bw/2}" y="${y(a)}" width="${bw}" height="${y(0)-y(a)}" fill="${col||(ex?`var(--${ex.key})`:"var(--bse)")}" rx="2"/>`;
     s+=`<text x="${cx}" y="${y(f)-7}" text-anchor="middle" style="fill:#fff;font-weight:600;font-size:11.5px">${fmt(f)}</text>`;
     s+=`<text x="${cx}" y="${H-28}" text-anchor="middle" style="font-size:11px">${p.lab}</text>`;
     s+=`<foreignObject x="${cx-cw/2}" y="${H-22}" width="${cw}" height="20"><div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center;font-size:11px;color:var(--mute)">${under(p,i,full)||""}</div></foreignObject>`;

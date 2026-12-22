@@ -122,23 +122,39 @@ def bse(rates):
     return out, max(out), brates
 
 
+# MCX commodity families, as in Rahul's "MCX quarterly commodity wise" workbook (sheet Summary 2). Every other
+# commodity (base metals, agri, indices, SILVER100, ELECDMBL, ...) goes in "Base metals & others", so the families
+# add up to MCX's total.
+MCX_FAMILIES = [("Crude", ["CRUDEOIL", "CRUDEOILM"]), ("Gold", ["GOLD", "GOLDGUINEA", "GOLDM", "GOLDPETAL", "GOLDTEN"]),
+                ("Silver", ["SILVER", "SILVERM", "SILVERMIC"]), ("Natural gas", ["NATGASMINI", "NATURALGAS"]),
+                ("Base metals & others", [])]
+MCX_FAM = {c: i for i, (_, cs) in enumerate(MCX_FAMILIES) for c in cs}
+
+
 def mcx(rates):
     m = rates["mcx"]
-    D = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0])          # futures turnover, options notional, options premium (Rs cr), lots
+    rf, ro = m["fut"] * m["sides"] / 1e7, m["opt"] * m["sides"] / 1e7    # Rs cr of revenue per Rs cr traded
+    nf = len(MCX_FAMILIES)
+    # futures turnover, options notional, options premium (Rs cr), lots, then revenue by family (Rs cr)
+    D = defaultdict(lambda: [0.0] * (4 + nf))
     for r in rows("mcx_detail.csv"):
         x, ins = D[r["date"]], r["instrument"]
+        fam = 4 + MCX_FAM.get(r["commodity"], nf - 1)
         if ins in ("FUTCOM", "FUTIDX"):
             x[0] += f(r["total_value_lakhs"]) / 100
+            x[fam] += f(r["total_value_lakhs"]) / 100 * rf
         elif ins == "OPTFUT" and r["date"] >= m["opt_start"]:
             x[1] += f(r["total_value_lakhs"]) / 100
             x[2] += f(r["premium_lakhs"]) / 100
+            x[fam] += f(r["premium_lakhs"]) / 100 * ro
         x[3] += f(r["contracts"])
     out = {}
-    for d, (fut, optn, prem, lots) in D.items():
+    for d, (fut, optn, prem, lots, *fams) in D.items():
         if not lots:
             continue
-        # columns as for BSE's activity: options rev, futures rev, (no cash), futures, options notional, premium, (no MF)
-        out[dt.date.fromisoformat(d)] = [prem * m["opt"] * m["sides"] / 1e7, fut * m["fut"] * m["sides"] / 1e7, 0.0, fut, optn, prem, 0.0]
+        # columns as for BSE's activity: options rev, futures rev, (no cash), futures, options notional, premium, (no MF),
+        # then revenue by commodity family (MCX_FAMILIES order)
+        out[dt.date.fromisoformat(d)] = [prem * ro, fut * rf, 0.0, fut, optn, prem, 0.0] + fams
     return out, max(out)
 
 
@@ -151,16 +167,19 @@ def main():
     data = {"first": "2022-04-01", "nse_asof": n_last.isoformat(), "bse_asof": b_last.isoformat(),
             "nse": pack(n), "bse": pack(b), "mcx": pack(m), "mcx_asof": m_last.isoformat(),
             "mcx_rates": {k: rates["mcx"][k] for k in ["fut", "opt", "sides", "opt_start"]},
+            "mcx_families": [n for n, _ in MCX_FAMILIES],
             "nse_rates27": {k: rates["nse"][k] for k in ["cash", "fut", "opt", "ixf", "ixo", "curf", "curo", "comf", "como", "mf"]},
             "bse_rates": brates, "built": dt.datetime.now(IST).strftime("%d %b %Y %H:%M IST")}
     blob = json.dumps(data, separators=(",", ":"))
     os.makedirs(os.path.join(ROOT, "site", "public"), exist_ok=True)
-    # main page = site/template.html (served as index.html, and as preview.html so old links still work);
-    # the previous layout stays available as classic.html from site/template_classic.html
+    # main page = site/template.html (index.html); preview.html is site/preview_template.html when there is one (changes
+    # under review), otherwise the main page so old links still work; the previous layout stays as classic.html
     html = open(os.path.join(ROOT, "site", "template.html"), encoding="utf-8").read().replace("/*DATA*/null", blob)
-    for name in ["index.html", "preview.html"]:
+    prev = os.path.join(ROOT, "site", "preview_template.html")
+    for name, page in [("index.html", html),
+                       ("preview.html", open(prev, encoding="utf-8").read().replace("/*DATA*/null", blob) if os.path.exists(prev) else html)]:
         with open(os.path.join(ROOT, "site", "public", name), "w", encoding="utf-8") as fh:
-            fh.write(html)
+            fh.write(page)
     old = os.path.join(ROOT, "site", "template_classic.html")
     if os.path.exists(old):
         with open(os.path.join(ROOT, "site", "public", "classic.html"), "w", encoding="utf-8") as fh:
@@ -170,6 +189,9 @@ def main():
           "| NSE FY26", round(fy(n, 7, dt.date(2025, 4, 1), dt.date(2026, 3, 31)), 2),
           "| BSE FY26", round(fy(b, 3, dt.date(2025, 4, 1), dt.date(2026, 3, 31)), 2))
     print("check MCX FY27 to date Rs cr", round(fy(m, 2, FY27, m_last), 2), "| MCX FY26", round(fy(m, 2, dt.date(2025, 4, 1), dt.date(2026, 3, 31)), 2))
+    gap = max(abs(sum(v[:2]) - sum(v[7:])) for v in m.values())
+    if gap > 1e-6:
+        print(f"!! MCX families do not add up to the MCX total (largest daily gap Rs {gap:.6f} cr)")
     print(f"Dashboard built: NSE to {n_last}, BSE to {b_last}, MCX to {m_last} ({len(html)//1024} KB)")
 
 
