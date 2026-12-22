@@ -1,7 +1,6 @@
 """Rebuilds the FY27 sheets of the NSE workbook aa.xlsx ('Cash & Stock FY27', 'GIFT Nifty FY27',
 'Commodity FY27', 'Mutual Fund FY27', 'Total FY27') from the daily data files, laid out like FY25.
-Inputs: data/nse_eq.csv, data/nse_com.csv, data/nse_mf.csv (this folder) and data/nseix.csv (NSE IX days with USD/INR)
-, plus data/nse_mf_reported.csv (NSE's reported MF revenue by quarter). Rates are the FY27 rates below (same as the tracker). The FY27 sheets are rewritten
+Inputs: data/nse_eq.csv, data/nse_com.csv, data/nse_mf.csv (this folder) and data/nseix.csv (NSE IX days with USD/INR). Rates are the FY27 rates below (same as the tracker). The FY27 sheets are rewritten
 on every run, so edits typed into them are not kept. Usage: python -I nse_excel_fy27.py --write
 """
 import sys, csv, copy, os, datetime as dt, openpyxl
@@ -44,14 +43,7 @@ print("rows eq/gift/com/mf", len(eq), len(gift), len(com), len(mf))
 # FY27 rates: latest implied (from 1 Mar 2026, back-solved to Q4 FY26), same as the tracker
 rate = {"cash": 306.99, "fut": 182.99, "opt": 3552.99}
 GF, GO = 52.25, 5000
-# NSE MF Invest: Rs per order on TOTAL orders (subscriptions + redemptions). That is the order count NSE reports
-# (Q2 FY27: 6.72 crore orders, MF revenue Rs 13 cr), and it matches nse_mf.csv tot_orders exactly.
-# Each quarter's rate = reported MF revenue / that quarter's total orders. Reported revenue goes in
-# data/nse_mf_reported.csv (quarter,revenue_cr,source). A quarter not reported yet uses the latest reported
-# quarter's rate before it, else the first reported one after it, else MF_FALLBACK.
-MF_Q = [("Q1 FY27", "2026-04-01", "2026-06-30"), ("Q2 FY27", "2026-07-01", "2026-09-30"),
-        ("Q3 FY27", "2026-10-01", "2026-12-31"), ("Q4 FY27", "2027-01-01", "2027-03-31")]
-MF_FALLBACK = 1.4743   # Q4 FY26 estimate Rs 5.915 cr / 4.012 crore total orders; used only if no FY27 quarter is reported
+MFR = 1.7436           # latest implied Rs per subscription order (Q3/Q4 FY26), same as the tracker
 H1REP = 66580.0        # NSE reported transaction charges Q1 FY27 3,623 cr + Q2 FY27 3,035 cr, Rs mn
 
 # Python check of what the sheets will show
@@ -62,35 +54,7 @@ ixf = sum(g[2] * usdinr(g[0].date()) / 10 for g in gift) * GF * 2
 ixo = sum((g[3] or 0) * usdinr(g[0].date()) / 10 for g in gift) * GO
 cf = sum(r[8] or 0 for r in eq) * 35 * 2; co = sum(r[10] or 0 for r in eq) * 3110 * 2
 kf = sum(r[1] for r in com) * 10 * 2; ko = sum(r[3] for r in com) * 100 * 2
-def mf_quarter(d):
-    s_ = d.strftime("%Y-%m-%d")
-    return next(i for i, (_, a, b) in enumerate(MF_Q) if a <= s_ <= b)
-def tot_orders(row):
-    return row[5] if row[5] is not None else (row[1] or 0) + (row[3] or 0)
-mf_rep = {}
-_rp = os.path.join(S, "nse_mf_reported.csv")
-if os.path.exists(_rp):
-    with open(_rp, encoding="utf-8") as f:
-        for x in csv.DictReader(f):
-            if (x.get("revenue_cr") or "").strip():
-                mf_rep[x["quarter"].strip()] = (float(x["revenue_cr"]), (x.get("source") or "").strip())
-mf_orders = [sum(tot_orders(r) for r in mf if mf_quarter(r[0]) == i) for i in range(4)]
-mf_rate, mf_basis = [None] * 4, [""] * 4
-for i, (q, _, _) in enumerate(MF_Q):
-    if q in mf_rep and mf_orders[i] > 0:
-        mf_rate[i] = mf_rep[q][0] * 1e7 / mf_orders[i]
-        mf_basis[i] = f"Reported Rs {mf_rep[q][0]:g} cr / {mf_orders[i] / 1e7:.4f} crore total orders" + (f" ({mf_rep[q][1]})" if mf_rep[q][1] else "")
-for i, (q, _, _) in enumerate(MF_Q):
-    if mf_rate[i] is None:
-        before = [j for j in range(i) if MF_Q[j][0] in mf_rep and mf_orders[j] > 0]
-        after = [j for j in range(i + 1, 4) if MF_Q[j][0] in mf_rep and mf_orders[j] > 0]
-        j = before[-1] if before else (after[0] if after else None)
-        mf_rate[i] = mf_rate[j] if j is not None else MF_FALLBACK
-        mf_basis[i] = (f"Not reported yet: {MF_Q[j][0]} rate used" if j is not None
-                       else "No FY27 quarter reported: Q4 FY26 estimate per total order used")
-for i, (q, _, _) in enumerate(MF_Q):
-    print(f"MF {q}: {mf_orders[i] / 1e7:.4f} crore orders x Rs {mf_rate[i]:.4f} = Rs {mf_orders[i] * mf_rate[i] / 1e7:.2f} cr | {mf_basis[i]}")
-mfr = sum(tot_orders(r) * mf_rate[mf_quarter(r[0])] for r in mf)
+mfr = sum(r[1] for r in mf) * MFR
 parts = [cash_r, fut_r, opt_r, ixf, ixo, cf, co, kf, ko, mfr]
 print("Rs cr:", [round(p / 1e7, 2) for p in parts], "total", round(sum(parts) / 1e7, 2))
 if not WRITE:
@@ -211,25 +175,15 @@ for i, (d, so, sa, ro, ra, to) in enumerate(mf):
     sty(ws, src, 5, r, 1, 11)
     ws.cell(r, 1, d); ws.cell(r, 2, int(so)); ws.cell(r, 3, round(sa / 1e7, 2))
     ws.cell(r, 5, f"=IF(B{r}>0, (C{r}*10000000)/B{r}, 0)")
-    ws.cell(r, 6, f"=$Q${5 + mf_quarter(d)}"); ws.cell(r, 7, f"=F{r}*K{r}")
+    ws.cell(r, 6, "=$Q$5"); ws.cell(r, 7, f"=F{r}*B{r}")
     ws.cell(r, 9, int(ro)); ws.cell(r, 10, round(ra / 1e7, 2)); ws.cell(r, 11, f"=B{r}+I{r}")
 ws["A1"] = "FY27 to date Est. MF Revenue (₹ Cr)"; ws["B1"] = f"=SUM(G5:G{last})/10000000"
-ws["D1"] = "FY27 Realization (₹/Total Order)"; ws["E1"] = f"=IFERROR(SUM(G5:G{last})/SUM(K5:K{last}), 0)"
-ws["A2"] = ("Source: NSE 'MFSS Trade Statistics Data' (NSE MF Invest), daily. Income = total orders (subscriptions + "
-            "redemptions, the count NSE reports) x each quarter's rate (Q5:Q8) = reported MF revenue / orders. "
-            "Reported revenue is typed in data/nse_mf_reported.csv, not here: this sheet is rebuilt every run.")
-ws["F4"] = "Applied Rate (₹/Total Order)"
-for c, h in [(14, "Period"), (15, "MF Revenue (₹ Cr)"), (16, "Total Orders"), (17, "Rate (₹/Order)"), (18, "Revenue source"), (19, "Order basis")]:
-    ws.cell(4, c, h)
-for i, (q, a, b) in enumerate(MF_Q):
-    r = 5 + i
-    sty(ws, src, 5, r, 14, 18)
-    ws.cell(r, 14, q)
-    ws.cell(r, 15, mf_rep[q][0] if q in mf_rep else None)
-    ws.cell(r, 16, f'=SUMIFS($K$5:$K${last},$A$5:$A${last},">="&DATE({a[:4]},{int(a[5:7])},{int(a[8:])}),$A$5:$A${last},"<="&DATE({b[:4]},{int(b[5:7])},{int(b[8:])}))')
-    ws.cell(r, 17, round(mf_rate[i], 6)); ws.cell(r, 18, mf_basis[i]); ws.cell(r, 19, "Total")
-sty(ws, src, 5, 9, 14, 18)
-ws["N9"], ws["O9"], ws["P9"] = "FY27 to date (model)", f"=SUM(G5:G{last})/10000000", f"=SUM(K5:K{last})"
+ws["D1"] = "FY27 Realization (₹/Subscription Order)"; ws["E1"] = f"=IFERROR(SUM(G5:G{last})/SUM(B5:B{last}), 0)"
+ws["A2"] = ("Source: NSE 'MFSS Trade Statistics Data' (NSE MF Invest), daily. Income charged on subscription orders only, "
+            "at the latest implied rate per order (Q5, Q3/Q4 FY26). Redemptions shown for reference.")
+ws["N5"], ws["O5"], ws["Q5"] = "FY27 to date", "=Q5*P5/10000000", MFR
+ws["P5"] = f"=SUM(B5:B{last})"
+ws["R5"] = "Latest implied Rs 1.7436/order (Q3/Q4 FY26). Q2 FY27 reported Rs 13 cr implies ~Rs 2.30/order."
 ws.freeze_panes = "A5"
 m_last = last
 

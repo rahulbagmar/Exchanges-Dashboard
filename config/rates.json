@@ -7,8 +7,16 @@
       "cash_100000": 100000
     },
     "sides": 2,
-    "opt_per_cr_prem": 3353.22,
-    "_opt_note": "FY27 Sensex/Bankex options rate back-solved to BSE's reported H1 FY27 (published rate 3,250)."
+    "opt_per_cr_prem": 3250,
+    "_opt_note": "Published rate.",
+    "changes": [
+      {
+        "from": "2027-01-01",
+        "cash_per_cr": {"cash_375": 300},
+        "opt_per_cr_prem": 3550,
+        "_note": "BSE notices 20261217-21 (cash groups A, B, E, F, FC, G, GC, NS, NT, W, T: 375 to 300) and 20261217-22 (Sensex/Bankex options: 3,250 to 3,550), 17 Dec 2026."
+      }
+    ]
   },
   "nse": {
     "cash": 306.99,
@@ -20,6 +28,6 @@
     "curo": 3110,
     "comf": 10,
     "como": 100,
-    "mf_fallback": 1.4743
+    "mf": 1.7436
   }
 }

@@ -2,10 +2,11 @@
 
 Runs on the CSVs in data/ and the rates in config/rates.json alone, so it works on GitHub Actions.
   NSE FY23-FY26: data/nse_hist.csv (frozen from aa.xlsx by freeze_history.py)
-  NSE FY27:      data/nse_eq.csv, nse_com.csv, nse_mf.csv, nseix.csv at the FY27 rates; MF = total orders x
-                 quarterly rate from data/nse_mf_reported.csv (nearest reported quarter until a quarter is reported)
+  NSE FY27:      data/nse_eq.csv, nse_com.csv, nse_mf.csv, nseix.csv at the FY27 rates; MF = subscription
+                 orders x the rate per subscription order in config/rates.json, as in aa.xlsx
   BSE FY23-FY26: data/bse_hist.csv (the BSE workbook's own results)
-  BSE FY27:      data/bse_fy27.csv at the rates in config/rates.json; StAR MF rate per order from
+  BSE FY27:      data/bse_fy27.csv at the rates in config/rates.json, each day at the rates in force on it
+                 ("changes" lists revisions by effective date); StAR MF rate per order from
                  data/bse_mf_reported.csv (a quarter not yet reported carries the previous quarter's rate)
 Usage: python scripts/build_site.py
 """
@@ -46,21 +47,11 @@ def nse(rates):
     for r in rows("nse_com.csv"):
         D[r["date"]].update({"com_fut": f(r["fut"]), "com_optprem": f(r["opt_prem"])})
     for r in rows("nse_mf.csv"):
-        D[r["date"]].update({"mf_sub": f(r["sub_orders"]), "mf_red": f(r["red_orders"])})
+        D[r["date"]].update({"mf_sub": f(r["sub_orders"])})
     eq_last = max(r["date"] for r in rows("nse_eq.csv"))
     for r in rows("nseix.csv"):
         if r["date"] <= eq_last:
             D[r["date"]].update({"ix_fut_usd": f(r["fut_usdmn"]), "ix_prem_usd": f(r["prem_usdmn"]), "ix_fx": f(r["usdinr"])})
-    # MF: quarterly rate per total order = reported revenue / that quarter's total orders
-    rep = reported("nse_mf_reported.csv", "revenue_cr")
-    orders = [sum(x.get("mf_sub", 0) + x.get("mf_red", 0) for d, x in D.items() if a <= d <= b) for _, a, b in QUARTERS]
-    mf = [rep[q] * 1e7 / orders[i] if q in rep and orders[i] else None for i, (q, _, _) in enumerate(QUARTERS)]
-    for i in range(4):
-        if mf[i] is None:
-            before = [j for j in range(i) if QUARTERS[j][0] in rep and orders[j]]
-            after = [j for j in range(i + 1, 4) if QUARTERS[j][0] in rep and orders[j]]
-            j = before[-1] if before else (after[0] if after else None)
-            mf[i] = mf[j] if j is not None else p["mf_fallback"]
     # A day with no NSE IX figures yet (they come from the PC run) uses the average of the last 20 NSE IX days
     ix = sorted(r["date"] for r in rows("nseix.csv"))[-20:]
     ix_avg = {k: sum(D[d].get(k, 0) for d in ix) / len(ix) for k in ("ix_fut_usd", "ix_prem_usd", "ix_fx")} if ix else {}
@@ -72,20 +63,26 @@ def nse(rates):
         if not ("2026-04-01" <= d <= eq_last):
             continue
         g = lambda k: x.get(k) or 0
-        qi = next(i for i, (_, a, b) in enumerate(QUARTERS) if a <= d <= b)
-        mf_tot = g("mf_sub") + g("mf_red")
         fx = g("ix_fx")
         rev = [g("cash") * p["cash"] * 2, (g("sf") + g("if")) * p["fut"] * 2, (g("sop") + g("iop")) * p["opt"] * 2,
                g("ix_fut_usd") * fx / 10 * p["ixf"] * 2 + g("ix_prem_usd") * fx / 10 * p["ixo"],
                g("cf") * p["curf"] * 2 + g("cop") * p["curo"] * 2, g("com_fut") * p["comf"] * 2 + g("com_optprem") * p["como"] * 2,
-               mf_tot * mf[qi]]
+               g("mf_sub") * p["mf"]]
         out[dt.date.fromisoformat(d)] = [v / 1e7 for v in rev] + [g("cash"), g("sf") + g("if"), g("son") + g("ion"),
-                                                                  g("sop") + g("iop"), mf_tot, 1 if g("cash") > 0 else 0]
-    mf_q = [[q, round(mf[i], 4)] for i, (q, _, _) in enumerate(QUARTERS)]
-    cur = next(i for i, (_, a, b) in enumerate(QUARTERS) if a <= eq_last <= b)
+                                                                  g("sop") + g("iop"), g("mf_sub"), 1 if g("cash") > 0 else 0]
     if ix_est:
         print(f"NSE IX: {ix_est} day(s) estimated from the 20-day average")
-    return out, dt.date.fromisoformat(eq_last), mf_q, mf[cur]
+    return out, dt.date.fromisoformat(eq_last)
+
+
+def bse_rates_on(b, day):
+    """(cash rates by bucket, options rate) in force on an ISO date: the base rates plus every change effective by then."""
+    cash, opt = dict(b["cash_per_cr"]), b["opt_per_cr_prem"]
+    for c in sorted(b.get("changes", []), key=lambda c: c["from"]):
+        if c["from"] <= day:
+            cash.update(c.get("cash_per_cr", {}))
+            opt = c.get("opt_per_cr_prem", opt)
+    return cash, opt
 
 
 def bse(rates):
@@ -106,26 +103,30 @@ def bse(rates):
         if q in rep and orders:
             rate = rep[q] * 1e6 / orders
         qrate.append((a, z, rate))
-    cr, sides, optr = b["cash_per_cr"], b["sides"], b["opt_per_cr_prem"]
+    sides = b["sides"]
     for r in data:
+        cr, optr = bse_rates_on(b, r["date"])
         mr = [q[2] for q in qrate if q[0] <= r["date"] <= q[1]][0]
         cash = sum(f(r[k]) * v for k, v in cr.items()) * sides
         out[dt.date.fromisoformat(r["date"])] = [cash / 1e7, f(r["index_opt_prem"]) * optr * sides / 1e7, f(r["mf_orders"]) * mr / 1e7,
                                                 sum(f(r[k]) for k in cr), f(r["stock_fut"]) + f(r["index_fut"]),
                                                 f(r["stock_opt_notional"]) + f(r["index_opt_notional"]), f(r["index_opt_prem"]), f(r["mf_orders"])]
-    brates = {"cash": list(cr.values()), "opt": optr, "mf": [round(q[2], 4) for q in qrate], "q4fy26": round(q4fy26, 4)}
+    last = max(r["date"] for r in data)
+    cr, optr = bse_rates_on(b, last)
+    nxt = [{"from": c["from"], "cash": list(bse_rates_on(b, c["from"])[0].values()), "opt": bse_rates_on(b, c["from"])[1]}
+           for c in b.get("changes", []) if c["from"] > last]
+    brates = {"cash": list(cr.values()), "opt": optr, "next": nxt, "mf": [round(q[2], 4) for q in qrate], "q4fy26": round(q4fy26, 4)}
     return out, max(out), brates
 
 
 def main():
     rates = json.load(open(os.path.join(ROOT, "config", "rates.json"), encoding="utf-8"))
-    n, n_last, mf_q, mf_now = nse(rates)
+    n, n_last = nse(rates)
     b, b_last, brates = bse(rates)
     pack = lambda D: [[(d - EPOCH).days] + [round(v, 6) for v in D[d]] for d in sorted(D)]
     data = {"first": "2022-04-01", "nse_asof": n_last.isoformat(), "bse_asof": b_last.isoformat(),
             "nse": pack(n), "bse": pack(b),
-            "nse_rates27": {k: rates["nse"][k] for k in ["cash", "fut", "opt", "ixf", "ixo", "curf", "curo", "comf", "como"]}
-                           | {"mf": round(mf_now, 4), "mf_q": mf_q},
+            "nse_rates27": {k: rates["nse"][k] for k in ["cash", "fut", "opt", "ixf", "ixo", "curf", "curo", "comf", "como", "mf"]},
             "bse_rates": brates, "built": dt.datetime.now(IST).strftime("%d %b %Y %H:%M IST")}
     tpl = open(os.path.join(ROOT, "site", "template.html"), encoding="utf-8").read()
     html = tpl.replace("/*DATA*/null", json.dumps(data, separators=(",", ":")))

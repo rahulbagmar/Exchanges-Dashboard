@@ -87,16 +87,14 @@ def read_fy(wb, fy, suf):
     for q, lst in sorted(mf_ref.items()):
         qv, ov, pv = mf.cell(q, 17).value, mf.cell(q, 15).value, mf.cell(q, 16).value
         lab = mf.cell(q, 14).value
-        # orders the rate applies to: "total" (subscriptions + redemptions) where column S says Total, else subscriptions
-        orders = "total" if str(mf.cell(q, 19).value or "").strip().lower() == "total" else "sub"
         if isinstance(qv, str):                          # rate = revenue / orders over a row range
             r1, r2 = (int(v) for v in re.findall(r"B(\d+)", pv))
             assert [r for r, _ in lst] == list(range(r1, r2 + 1)) or (r1 == lst[0][0] and r2 >= lst[-1][0]), (fy, q, r1, r2)
             mf_periods.append({"label": lab, "from": lst[0][1], "to": lst[-1][1], "rev_cr": ov, "rate": None,
-                               "basis": mf.cell(q, 18).value, "orders": orders})
+                               "basis": mf.cell(q, 18).value})
         else:
             mf_periods.append({"label": lab, "from": lst[0][1], "to": lst[-1][1], "rev_cr": None, "rate": qv,
-                               "basis": mf.cell(q, 18).value, "orders": orders})
+                               "basis": mf.cell(q, 18).value})
     # equity rate periods (by date) from the rate row each Cash & Stock row uses
     dates = sorted(rate_rows)
     periods = []
@@ -134,7 +132,7 @@ HEAD = ["Date", "Cash Turnover", "Stock Futures Turnover", "Index Futures Turnov
         "Currency Options Premium Turnover", "Commodity Futures Turnover", "Commodity Options Notional Turnover",
         "Commodity Options Premium Turnover", "NSE IX Contracts", "NSE IX Futures Turnover (US$ mn)",
         "NSE IX Options Premium (US$ mn)", "USD/INR", "NSE IX Futures Turnover (Rs cr)", "NSE IX Options Premium (Rs cr)",
-        "MF Subscription Orders", "MF Total Orders (Sub + Red)",
+        "MF Subscription Orders", None,
         "Cash Revenue (Rs)", "Futures Revenue (Rs)", "Options Revenue (Rs)", "NSE IX Futures Revenue (Rs)",
         "NSE IX Options Revenue (Rs)", "Currency Futures Revenue (Rs)", "Currency Options Revenue (Rs)",
         "Commodity Futures Revenue (Rs)", "Commodity Options Revenue (Rs)", "MF Rate (Rs/order)", "MF Revenue (Rs)",
@@ -189,7 +187,7 @@ def main():
     # MF block
     mr0 = nr + 2
     tc.cell(mr0, 1, "Mutual fund (NSE MF Invest) - Rs per subscription order").font = BOLD
-    for c, h in enumerate(["Period", "From", "To", "MF revenue used (Rs cr)", "Orders charged", "Rate (Rs/order)", "Basis", "Orders basis"], 1):
+    for c, h in enumerate(["Period", "From", "To", "MF revenue used (Rs cr)", "Subscription orders", "Rate (Rs/order)", "Basis"], 1):
         cell(tc, mr0 + 1, c, h, BOLD, wrap=True)
     mf_rows = []
     for fy, _ in sorted(FYS, key=lambda t: t[0]):
@@ -204,9 +202,7 @@ def main():
         end = (fy_start(fy)[1] if nxt is None or nxt[0] != fy else nxt[1]["from"] - dt.timedelta(days=1))
         cell(tc, r, 1, f"{fy}: {p['label']}")
         cell(tc, r, 2, start, fmt="dd-mmm-yyyy"); cell(tc, r, 3, end, fmt="dd-mmm-yyyy")
-        oc = "W" if p["orders"] == "total" else "V"
-        cell(tc, r, 5, f'=SUMIFS({fs}!${oc}:${oc},{fs}!$A:$A,">="&B{r},{fs}!$A:$A,"<="&C{r})', fmt=NUM0)
-        cell(tc, r, 8, "Total orders" if p["orders"] == "total" else "Subscription orders")
+        cell(tc, r, 5, f'=SUMIFS({fs}!$V:$V,{fs}!$A:$A,">="&B{r},{fs}!$A:$A,"<="&C{r})', fmt=NUM0)
         if p["rate"] is None:
             cell(tc, r, 4, p["rev_cr"], BLUE, fmt="#,##0.000")
             cell(tc, r, 6, f"=D{r}*10000000/E{r}", fmt="0.0000")
@@ -240,10 +236,9 @@ def main():
             g = lambda k: x.get(k)
             vals = [d, g("cash"), g("sf"), g("if"), None, g("son"), g("ion"), g("sop"), g("iop"), g("cf"), g("con"), g("cop"),
                     g("com_fut"), g("com_optnot"), g("com_optprem"), g("ix_contracts"), g("ix_fut_usd"), g("ix_prem_usd"),
-                    g("ix_fx"), None, None, g("mf_sub"),
-                    (g("mf_sub") or 0) + (g("mf_red") or 0) if g("mf_sub") is not None else None]
+                    g("ix_fx"), None, None, g("mf_sub")]
             for c, v in enumerate(vals, 1):
-                fmt = "dd-mmm-yyyy" if c == 1 else ("0.000" if c == 19 else (NUM0 if c in (16, 22, 23) else NUM2))
+                fmt = "dd-mmm-yyyy" if c == 1 else ("0.000" if c == 19 else (NUM0 if c in (16, 22) else NUM2))
                 cell(ws, r, c, v, fmt=fmt)
             ws.cell(r, 5).value = f"=C{r}+D{r}"
             ws.cell(r, 20).value = f"=Q{r}*S{r}/10"
@@ -253,10 +248,9 @@ def main():
                 mult = f"*{TC}!$C$4" if sides == 2 else ""
                 cell(ws, r, openpyxl.utils.column_index_from_string(col), f"={turn}*{rate(rc, r)}{mult}", fmt=NUM0)
             cell(ws, r, 33, f"=IF(V{r}=\"\",0,INDEX({TC}!$F${mfirst}:$F${mlast},MATCH(A{r},{TC}!$B${mfirst}:$B${mlast},1)))", fmt="0.0000")
-            mp = [q for q in years[fy][2] if q["from"] <= d] or [years[fy][2][0]]
-            cell(ws, r, 34, f"={'W' if mp[-1]['orders'] == 'total' else 'V'}{r}*AG{r}", fmt=NUM0)
+            cell(ws, r, 34, f"=V{r}*AG{r}", fmt=NUM0)
             cell(ws, r, 35, f"=SUM(X{r}:AF{r})+AH{r}", fmt=NUM0)
-        widths = [12] + [16] * 22 + [16] * 13
+        widths = [12] + [16] * 21 + [3] + [16] * 13
         for c, w in enumerate(widths, 1):
             ws.column_dimensions[CL(c)].width = w
         ws.freeze_panes = "B2"
@@ -280,8 +274,7 @@ def main():
             tot["cur"] += (x.get("cf") or 0) * p["curf"] * 2 + (x.get("cop") or 0) * p["curo"] * 2
             tot["com"] += (x.get("com_fut") or 0) * p["comf"] * 2 + (x.get("com_optprem") or 0) * p["como"] * 2
         for q in mfp:
-            key = (lambda x: (x.get("mf_sub") or 0) + (x.get("mf_red") or 0)) if q["orders"] == "total" else (lambda x: x.get("mf_sub") or 0)
-            orders = sum(key(x) for d, x in day.items() if q["from"] <= d <= q["to"])
+            orders = sum(x.get("mf_sub") or 0 for d, x in day.items() if q["from"] <= d <= q["to"])
             rt = q["rate"] if q["rate"] is not None else q["rev_cr"] * 1e7 / orders
             tot["mf"] += orders * rt
         print(fy, {k: round(v / 1e7, 2) for k, v in tot.items()}, "total", round(sum(tot.values()) / 1e7, 2))
