@@ -5,7 +5,8 @@ Runs on the CSVs in data/ and the rates in config/rates.json alone, so it works 
   NSE FY27:      data/nse_eq.csv, nse_com.csv, nse_mf.csv, nseix.csv at the FY27 rates; MF = total orders x
                  quarterly rate from data/nse_mf_reported.csv (nearest reported quarter until a quarter is reported)
   BSE FY23-FY26: data/bse_hist.csv (the BSE workbook's own results)
-  BSE FY27:      data/bse_fy27.csv at the rates in config/rates.json; StAR MF rate per order from
+  BSE FY27:      data/bse_fy27.csv at the rates in config/rates.json, each day at the rates in force on it
+                 ("changes" lists revisions by effective date); StAR MF rate per order from
                  data/bse_mf_reported.csv (a quarter not yet reported carries the previous quarter's rate)
 Usage: python scripts/build_site.py
 """
@@ -88,6 +89,16 @@ def nse(rates):
     return out, dt.date.fromisoformat(eq_last), mf_q, mf[cur]
 
 
+def bse_rates_on(b, day):
+    """(cash rates by bucket, options rate) in force on an ISO date: the base rates plus every change effective by then."""
+    cash, opt = dict(b["cash_per_cr"]), b["opt_per_cr_prem"]
+    for c in sorted(b.get("changes", []), key=lambda c: c["from"]):
+        if c["from"] <= day:
+            cash.update(c.get("cash_per_cr", {}))
+            opt = c.get("opt_per_cr_prem", opt)
+    return cash, opt
+
+
 def bse(rates):
     b = rates["bse"]
     out = {}
@@ -106,14 +117,19 @@ def bse(rates):
         if q in rep and orders:
             rate = rep[q] * 1e6 / orders
         qrate.append((a, z, rate))
-    cr, sides, optr = b["cash_per_cr"], b["sides"], b["opt_per_cr_prem"]
+    sides = b["sides"]
     for r in data:
+        cr, optr = bse_rates_on(b, r["date"])
         mr = [q[2] for q in qrate if q[0] <= r["date"] <= q[1]][0]
         cash = sum(f(r[k]) * v for k, v in cr.items()) * sides
         out[dt.date.fromisoformat(r["date"])] = [cash / 1e7, f(r["index_opt_prem"]) * optr * sides / 1e7, f(r["mf_orders"]) * mr / 1e7,
                                                 sum(f(r[k]) for k in cr), f(r["stock_fut"]) + f(r["index_fut"]),
                                                 f(r["stock_opt_notional"]) + f(r["index_opt_notional"]), f(r["index_opt_prem"]), f(r["mf_orders"])]
-    brates = {"cash": list(cr.values()), "opt": optr, "mf": [round(q[2], 4) for q in qrate], "q4fy26": round(q4fy26, 4)}
+    last = max(r["date"] for r in data)
+    cr, optr = bse_rates_on(b, last)
+    nxt = [{"from": c["from"], "cash": list(bse_rates_on(b, c["from"])[0].values()), "opt": bse_rates_on(b, c["from"])[1]}
+           for c in b.get("changes", []) if c["from"] > last]
+    brates = {"cash": list(cr.values()), "opt": optr, "next": nxt, "mf": [round(q[2], 4) for q in qrate], "q4fy26": round(q4fy26, 4)}
     return out, max(out), brates
 
 
