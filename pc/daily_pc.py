@@ -2,8 +2,9 @@
 "Exchanges Dashboard daily" (10 PM every night, set up by setup_task.ps1), or by hand:  python daily_pc.py
 
 1. Downloads the NSE data files from GitHub (GitHub fetches NSE itself every evening and morning).
-2. Fetches new BSE days from BSE (BSE refuses GitHub's servers, so this part runs here).
-3. Sends BSE days and the reported MF revenue (BSE workbook 'Transaction Charges' B90-B93 and
+2. Fetches new BSE days from BSE, and new MCX days from MCX (both refuse GitHub's servers, so this part runs here).
+   MCX is fetched to yesterday only, because MCX trades until late evening.
+3. Sends BSE and MCX days and the reported MF revenue (BSE workbook 'Transaction Charges' B90-B93 and
    data/nse_mf_reported.csv) to GitHub, which rebuilds the website within a minute.
 4. Rebuilds the FY27 sheets of aa.xlsx and the BSE workbook, rebuilds NSE_Daywise_Turnover_v2.xlsx, and has
    Excel recalculate all three. A workbook open in Excel is skipped and reported; close it and run again.
@@ -20,8 +21,8 @@ NSE_V2 = os.path.join(BASE, "NSE data", "NSE_Daywise_Turnover_v2.xlsx")
 BSE_XL = os.path.join(BASE, "BSE data", "BSE_Daywise_Turnover_FY26_v2.xlsx")
 REPO = "rahulbagmar/Exchanges-Dashboard"
 API = f"https://api.github.com/repos/{REPO}/contents/data"
-FROM_GITHUB = ["nse_eq.csv", "nse_com.csv", "nse_mf.csv", "nseix.csv", "bse_fy27.csv"]
-TO_GITHUB = ["bse_fy27.csv", "bse_mf_reported.csv", "nse_mf_reported.csv"]
+FROM_GITHUB = ["nse_eq.csv", "nse_com.csv", "nse_mf.csv", "nseix.csv", "bse_fy27.csv", "mcx_detail.csv"]
+TO_GITHUB = ["bse_fy27.csv", "bse_mf_reported.csv", "nse_mf_reported.csv", "mcx_detail.csv"]
 os.makedirs(os.path.join(BACKEND, "logs"), exist_ok=True)
 LOG = open(os.path.join(BACKEND, "logs", f"daily_{dt.date.today():%Y-%m-%d}.txt"), "a", encoding="utf-8")
 
@@ -69,8 +70,10 @@ def upload(s, names):
         body = open(os.path.join(DATA, name), "rb").read()
         cur = s.get(f"{API}/{name}", params={"ref": "main"}, timeout=60)
         sha = cur.json().get("sha") if cur.ok else None
-        if cur.ok and base64.b64decode(cur.json()["content"]) == body:
-            continue
+        if cur.ok:       # files over 1 MB (mcx_detail.csv) come without content here, so compare with the raw file
+            raw = s.get(f"{API}/{name}", params={"ref": "main"}, headers={"Accept": "application/vnd.github.raw+json"}, timeout=60)
+            if raw.ok and raw.content == body:
+                continue
         r = s.put(f"{API}/{name}", timeout=60, data=json.dumps({
             "message": f"PC data {dt.date.today():%d %b %Y}: {name}", "content": base64.b64encode(body).decode(),
             "branch": "main", **({"sha": sha} if sha else {})}))
@@ -120,6 +123,15 @@ def main():
         fetch_daily.bse(last - dt.timedelta(days=3), upto)
     except Exception as e:                                   # noqa: BLE001
         say("!! BSE fetch failed, BSE stays at", last, ":", e)
+    if os.path.exists(os.path.join(DATA, "mcx_detail.csv")):
+        with open(os.path.join(DATA, "mcx_detail.csv"), encoding="utf-8") as fh:
+            mlast = dt.date.fromisoformat(max(r["date"] for r in csv.DictReader(fh)))
+        try:
+            fetch_daily.mcx(mlast - dt.timedelta(days=3), now.date() - dt.timedelta(days=1))
+        except Exception as e:                               # noqa: BLE001
+            say("!! MCX fetch failed, MCX stays at", mlast, ":", e)
+    else:
+        say("!! mcx_detail.csv not found in", DATA)
     if os.path.exists(BSE_XL):
         try:
             bse_mf_reported()
@@ -131,7 +143,7 @@ def main():
         except Exception as e:                               # noqa: BLE001
             say("!! sending to GitHub failed:", e)
     else:
-        say("!! no github_token.txt: BSE data not sent to the website")
+        say("!! no github_token.txt: BSE and MCX data not sent to the website")
     py = [sys.executable, "-I"]
     say("Excel: aa.xlsx FY27 sheets"); run(*py, "nse_excel_fy27.py", "--write")
     books = [AA]
