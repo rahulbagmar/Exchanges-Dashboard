@@ -4,7 +4,7 @@
 1. Downloads the NSE data files from GitHub (GitHub fetches NSE itself every evening and morning).
 2. Fetches new BSE days from BSE, and new MCX days from MCX (both refuse GitHub's servers, so this part runs here).
    MCX is fetched to yesterday only, because MCX trades until late evening.
-3. Sends BSE and MCX days and the reported MF revenue (BSE workbook 'Transaction Charges' B90-B93 and
+3. Sends BSE and MCX days and the reported MF revenue (BSE workbook 'Transaction Charges' B90-B93, cash B121-C124, and
    data/nse_mf_reported.csv) to GitHub, which rebuilds the website within a minute.
 4. Rebuilds the FY27 sheets of aa.xlsx and the BSE workbook, rebuilds NSE_Daywise_Turnover_v2.xlsx, and has
    Excel recalculate all three. A workbook open in Excel is skipped and reported; close it and run again.
@@ -22,7 +22,7 @@ BSE_XL = os.path.join(BASE, "BSE data", "BSE_Daywise_Turnover_FY26_v2.xlsx")
 REPO = "rahulbagmar/Exchanges-Dashboard"
 API = f"https://api.github.com/repos/{REPO}/contents/data"
 FROM_GITHUB = ["nse_eq.csv", "nse_com.csv", "nse_mf.csv", "nseix.csv", "bse_fy27.csv", "mcx_detail.csv"]
-TO_GITHUB = ["bse_fy27.csv", "bse_mf_reported.csv", "nse_mf_reported.csv", "mcx_detail.csv"]
+TO_GITHUB = ["bse_fy27.csv", "bse_mf_reported.csv", "bse_cash_reported.csv", "nse_mf_reported.csv", "mcx_detail.csv"]
 os.makedirs(os.path.join(BACKEND, "logs"), exist_ok=True)
 LOG = open(os.path.join(BACKEND, "logs", f"daily_{dt.date.today():%Y-%m-%d}.txt"), "a", encoding="utf-8")
 
@@ -89,6 +89,13 @@ def bse_mf_reported():
         for q, ref in [("Q1 FY27", "B90"), ("Q2 FY27", "B91"), ("Q3 FY27", "B92"), ("Q4 FY27", "B93")]:
             v = tc[ref].value
             w.writerow([q, "" if v in (None, "") else v, "" if v in (None, "") else f"BSE workbook Transaction Charges {ref}"])
+    if tc["A121"].value == "Q1 FY27":        # reported cash revenue: normal rate in column B, special rate in column C
+        with open(os.path.join(DATA, "bse_cash_reported.csv"), "w", newline="", encoding="utf-8") as fh:
+            w = csv.writer(fh); w.writerow(["quarter", "normal_mn", "special_mn", "source"])
+            for r in range(121, 125):
+                n, sp = tc[f"B{r}"].value, tc[f"C{r}"].value
+                w.writerow([tc[f"A{r}"].value, "" if n is None else n, "" if sp is None else sp,
+                            "" if n is None else f"BSE workbook Transaction Charges B{r}:C{r}"])
 
 
 def run(*args):

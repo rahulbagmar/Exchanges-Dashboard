@@ -25,6 +25,7 @@ Run it by hand: **Actions → Daily update → Run workflow** (optionally with a
 - `data/bse_hist.csv`: BSE FY23–FY26 daily revenue from the BSE workbook
 - `data/bse_mf_reported.csv` (Rs mn): reported BSE StAR MF revenue by quarter, from 'Transaction Charges' B90-B93 of the
   BSE workbook; a blank quarter carries the previous quarter's rate
+- `data/bse_cash_reported.csv` (Rs mn): BSE's reported cash revenue by quarter, normal and special rate, from rows 121-124 of the same sheet
 - `data/nse_mf_reported.csv`: not used. NSE MF is subscription orders x the rate in `config/rates.json`
 - `config/rates.json`: FY27 rates (NSE per crore per side; BSE cash buckets, options per crore of premium)
 - `scripts/build_site.py`: builds `site/public/index.html` (and `preview.html`, the same page) from `site/template.html`, and `classic.html` (the previous layout) from `site/template_classic.html`

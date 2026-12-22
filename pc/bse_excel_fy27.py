@@ -3,7 +3,9 @@
 Same columns and formulas as the FY26 'BSE' sheet. Rates from 'Transaction Charges': cash buckets C6:C8; the Rs 375
 bucket and options by date from the block at rows 98-101 (rates in force to 31 Dec 2026, and from 1 Jan 2027); StAR MF rate from the FY27 block (rows 88-95) of that
 sheet: each quarter's reported MF revenue / orders, or, while the revenue cell is blank, the
-previous quarter's rate (Q1 FY27 starts from Q4 FY26). Rebuilding is harmless: the sheet and block
+previous quarter's rate (Q1 FY27 starts from Q4 FY26). Cash is then scaled to BSE's reported cash revenue
+with the 'reported / published' ratios in rows 104-124 (normal and special rate separately, carried forward the
+same way), so a change in the published rate still applies on its date. Rebuilding is harmless: the sheet and block
 are rewritten each time. Usage: python -I bse_excel_fy27.py
 """
 import copy, csv, datetime as dt, os, sys
@@ -24,6 +26,10 @@ B0 = 88  # first row of the FY27 block in 'Transaction Charges'
 # BSE notices 20261217-21 and 20261217-22 (17 Dec 2026), effective 1 Jan 2027: cash groups A, B, E, F, FC, G, GC, NS, NT,
 # W, T from Rs 375 to Rs 300; Sensex/Bankex options from Rs 3,250 to Rs 3,550 of premium. Applied by date from the block at R0.
 CHANGE, CASH_NEW, OPT_NEW = dt.datetime(2027, 1, 1), 300, 3550
+# Reported cash revenue block, FY23-FY27: From dates in E, normal-rate ratio in I, special-rate ratio in J. Kept as it is.
+CQ1, CQ2 = 106, 124
+MF_BASIS = {0: "BSE Q1 FY27 presentation: Q1 FY27 MF revenue Rs 733 mn, 234 mn orders.",
+            1: "BSE H1 FY27 presentation: H1 FY27 Rs 1,457 mn / 480 mn orders, less Q1 = Rs 724 mn / 246 mn orders."}
 R0 = B0 + 10  # rates-by-date block: title, header, then one row per period
 
 
@@ -36,6 +42,8 @@ def main():
     data = rows()
     wb = openpyxl.load_workbook(XL)
     tc = wb["Transaction Charges"]
+    if tc.cell(CQ1, 1).value is None:
+        sys.exit("'Transaction Charges' has no reported cash revenue block in rows 104-124: BSE workbook not updated")
     keep = {r: tc.cell(B0 + 2 + i, 2).value for i, r in enumerate(range(4))}  # typed-in reported MF revenue survives
     if SHEET in wb.sheetnames:
         del wb[SHEET]
@@ -60,9 +68,10 @@ def main():
             ws.cell(r, c, v)
         ws.cell(r, 12, f"=SUM(H{r}:K{r})")
         on = lambda col: f"INDEX({TC}!${col}${R0+2}:${col}${R0+3},MATCH(A{r},{TC}!$E${R0+2}:$E${R0+3},1))"  # rate on that date
-        ws.cell(r, 14, f"=H{r}*{on('C')}*{TC}!$C$11")
-        for c, L, k in [(15, "I", 6), (16, "J", 7), (17, "K", 8)]:
-            ws.cell(r, c, f"={L}{r}*{TC}!$C${k}*{TC}!$C$11")
+        ratio = lambda col: f"INDEX({TC}!${col}${CQ1}:${col}${CQ2},MATCH(A{r},{TC}!$E${CQ1}:$E${CQ2},1))"  # reported / published
+        ws.cell(r, 14, f"=H{r}*{on('C')}*{TC}!$C$11*{ratio('I')}")
+        for c, L, k, col in [(15, "I", 6, "I"), (16, "J", 7, "J"), (17, "K", 8, "J")]:
+            ws.cell(r, c, f"={L}{r}*{TC}!$C${k}*{TC}!$C$11*{ratio(col)}")
         ws.cell(r, 18, f"=SUM(N{r}:Q{r})")
         ws.cell(r, 19, f"=G{r}*{on('B')}*{TC}!$C$11")
         ws.cell(r, 20, f"=R{r}+S{r}")
@@ -91,7 +100,7 @@ def main():
         tc.cell(r, 1, q)
         tc.cell(r, 2, keep.get(i))
         tc.cell(r, 3, f'=IF(B{r}="",{prev},B{r}*1000000/G{r})')
-        tc.cell(r, 4, ("Blank until BSE reports the quarter's StAR MF revenue: the rate carries forward the previous "
+        tc.cell(r, 4, MF_BASIS[i] if keep.get(i) is not None and i in MF_BASIS else ("Blank until BSE reports the quarter's StAR MF revenue: the rate carries forward the previous "
                        "quarter's (Q1 FY27 starts from Q4 FY26). Type the reported Rs mn in column B when it is out."))
         tc.cell(r, 5, a); tc.cell(r, 6, b)
         tc.cell(r, 7, f'=SUMIFS({S}!$U:$U,{S}!$A:$A,">="&E{r},{S}!$A:$A,"<="&F{r})')
