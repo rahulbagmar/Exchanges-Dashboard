@@ -7,7 +7,8 @@ Runs on the CSVs in data/ and the rates in config/rates.json alone, so it works 
   BSE FY23-FY26: data/bse_hist.csv (the BSE workbook's own results)
   BSE FY27:      data/bse_fy27.csv at the rates in config/rates.json, each day at the rates in force on it
                  ("changes" lists revisions by effective date); StAR MF rate per order from
-                 data/bse_mf_reported.csv (a quarter not yet reported carries the previous quarter's rate)
+                 data/bse_mf_reported.csv, and cash scaled to BSE's reported normal-rate and special-rate cash revenue
+                 from data/bse_cash_reported.csv (a quarter not yet reported carries the previous quarter's)
   MCX (from 2 Jan 2023): data/mcx_detail.csv at the flat rates in config/rates.json: futures (FUTCOM + FUTIDX) on
                  turnover, options (OPTFUT) on premium. MCX publishes daily option premium only from 2 Sep 2024, so
                  options revenue, notional and premium are left at 0 before that.
@@ -100,8 +101,17 @@ def bse(rates):
     q4fy26 = rate
     data = rows("bse_fy27.csv")
     rep = reported("bse_mf_reported.csv", "revenue_mn")
-    qrate = []
+    qrate, qcash = [], []
+    normal, special = ("cash_375", "cash_275"), ("cash_10000", "cash_100000")
+    rep_n, rep_s = reported("bse_cash_reported.csv", "normal_mn"), reported("bse_cash_reported.csv", "special_mn")
+    kn = ks = 1.0        # reported cash revenue / revenue at the published rates
     for q, a, z in QUARTERS:
+        pub = lambda ks_: sum(f(r[k]) * bse_rates_on(b, r["date"])[0][k] for r in data if a <= r["date"] <= z for k in ks_) * b["sides"] / 1e6
+        if q in rep_n and pub(normal):
+            kn = rep_n[q] / pub(normal)
+        if q in rep_s and pub(special):
+            ks = rep_s[q] / pub(special)
+        qcash.append((a, z, kn, ks))
         orders = sum(f(r["mf_orders"]) for r in data if a <= r["date"] <= z)
         if q in rep and orders:
             rate = rep[q] * 1e6 / orders
@@ -110,7 +120,8 @@ def bse(rates):
     for r in data:
         cr, optr = bse_rates_on(b, r["date"])
         mr = [q[2] for q in qrate if q[0] <= r["date"] <= q[1]][0]
-        cash = sum(f(r[k]) * v for k, v in cr.items()) * sides
+        kn, ks = [q[2:] for q in qcash if q[0] <= r["date"] <= q[1]][0]
+        cash = sum(f(r[k]) * v * (kn if k in normal else ks) for k, v in cr.items()) * sides
         out[dt.date.fromisoformat(r["date"])] = [cash / 1e7, f(r["index_opt_prem"]) * optr * sides / 1e7, f(r["mf_orders"]) * mr / 1e7,
                                                 sum(f(r[k]) for k in cr), f(r["stock_fut"]) + f(r["index_fut"]),
                                                 f(r["stock_opt_notional"]) + f(r["index_opt_notional"]), f(r["index_opt_prem"]), f(r["mf_orders"])]
