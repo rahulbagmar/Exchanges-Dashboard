@@ -8,7 +8,7 @@
     },
     "sides": 2,
     "opt_per_cr_prem": 3250,
-    "_opt_note": "Published rate. At 3,250 the model gives equity derivatives revenue of Rs 1,155.0 cr (Q1 FY27) and Rs 951.9 cr (Q2), the figures BSE reported.",
+    "_opt_note": "Published rate.",
     "changes": [
       {
         "from": "2027-01-01",
