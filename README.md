@@ -27,7 +27,7 @@ Run it by hand: **Actions → Daily update → Run workflow** (optionally with a
   BSE workbook; a blank quarter carries the previous quarter's rate
 - `data/nse_mf_reported.csv`: not used. NSE MF is subscription orders x the rate in `config/rates.json`
 - `config/rates.json`: FY27 rates (NSE per crore per side; BSE cash buckets, options per crore of premium)
-- `scripts/build_site.py`: builds `site/public/index.html` from `site/template.html`
+- `scripts/build_site.py`: builds `site/public/index.html` (and `preview.html`, the same page) from `site/template.html`, and `classic.html` (the previous layout) from `site/template_classic.html`
 - `pc/`: the PC job (`daily_pc.py`, scheduled by `setup_task.ps1`) and the Excel rebuild scripts it runs
 
 Build locally: `python scripts/build_site.py`, then open `site/public/index.html`.
