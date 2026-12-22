@@ -9,7 +9,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config={corePlugins:{preflight:false}}</script>
 <style>
-:root{color-scheme:dark;--bg:#0C0E12;--line:#1f2430;--line2:#2c3240;--text:#f4f6fa;--soft:#c3cad6;--mute:#7f8899;--blue:#4784E1;--up:#5cc28f;--down:#ef7a72;--nse:#4784E1;--bse:#d9a441;--mcx:#00a888}
+:root{color-scheme:dark;--bg:#0C0E12;--line:#1f2430;--line2:#2c3240;--text:#f4f6fa;--soft:#c3cad6;--mute:#7f8899;--blue:#4784E1;--up:#5cc28f;--down:#ef7a72;--nse:#4784E1;--bse:#d9a441;--mcx:#a78bfa}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.55 Poppins,"Segoe UI",sans-serif}
 .w{max-width:1120px;margin:0 auto;padding:0 28px}
@@ -150,7 +150,7 @@ const EX={
 /* MCX publishes daily option premium only from this day; before it MCX revenue is futures only */
 const MOPT=toDay(D.mcx_rates.opt_start), MFIRST=EX.mcx.days[0];
 /* MCX revenue by commodity family (Rahul's grouping; the families add up to MCX's total) */
-const FAMS=D.mcx_families, FCOL=["#e76624","#e2b740","#aeb6c4","#4784E1","#9887ef"];
+const FAMS=D.mcx_families, FCOL=["#e76624","#e2b740","#aeb6c4","#4784E1","#a1887f"];
 const MF=makeEx("mcxf","MCX",D.mcx,D.mcx_asof,FAMS.map((n,k)=>({n,i:8+k})),[3,4,5,6,7],r=>r[4]>0);
 function span(ex,a,b){
   const A=Math.max(a,FIRST), B=Math.min(b,ex.ASOF), o={seg:ex.segs.map(()=>0),act:[0,0,0,0,0],tot:0,days:0};
