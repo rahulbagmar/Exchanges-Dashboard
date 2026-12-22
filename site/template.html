@@ -220,7 +220,14 @@ const shr=(b,n)=>b+n>0?b/(b+n)*100:null;
 const B=(label,on,fn,attr="aria-pressed")=>{const b=document.createElement("button"); b.textContent=label; b.setAttribute(attr,attr==="aria-current"?(on?"page":"false"):String(!!on)); b.onclick=fn; return b};
 
 /* ---- render ---- */
+/* segments each tab has data for: BSE has no commodity segment here, MCX is commodity only */
+const SEGS=[["all","All"],["cash","Cash"],["fno","F&O"],["com","Commodity"],["mf","Mutual funds"]];
+const TAB_SEGS={market:["all","cash","fno","com","mf"],nse:["all","cash","fno","com","mf"],bse:["all","cash","fno","mf"],mcx:["com"]};
 function render(){
+  /* never leave a segment selected that this tab doesn't have; leaving MCX goes back to All */
+  if(S.lastTab==="mcx"&&S.tab!=="mcx") S.seg="all";
+  if(!TAB_SEGS[S.tab].includes(S.seg)) S.seg=TAB_SEGS[S.tab][0];
+  S.lastTab=S.tab;
   const P=periods(S.gran), keys=new Set(P.map(p=>p.k));
   S.sel=(S.sel||[]).filter(k=>keys.has(k)); if(!S.sel.length) S.sel=P.slice(-({day:5,week:6,month:6,quarter:4,year:5}[S.gran])).map(p=>p.k);
   const sel=P.filter(p=>S.sel.includes(p.k)), isM=S.tab==="market";
@@ -416,7 +423,7 @@ function sections(sel,n,b,no,bo){
           ${tile("NSE IX revenue","₹"+f2(x.seg[3])+" cr",up(gr(x.seg[3],o.seg[3]))+" vs a year ago")}${tile("Share of revenue",fp((x.seg[6]+x.seg[5]+x.seg[3])/x.tot*100,1),"all three")}</div>`+
         pair([["Commodity revenue, ₹ cr",ex,z=>z.seg[6],f2,grow(),1],["NSE IX revenue, ₹ cr",ex,z=>z.seg[3],f2,grow(),1]],lg(1,"Growth under each bar is against the bar before it"))) }
   }
-  $("segs").replaceChildren(...[["all","All"],["cash","Cash"],["fno","F&O"],["com","Commodity"],["mf","Mutual funds"]].map(([k,l])=>B(l,S.seg===k,()=>go({seg:k}))));
+  $("segs").replaceChildren(...SEGS.filter(([k])=>TAB_SEGS[S.tab].includes(k)).map(([k,l])=>B(l,S.seg===k,()=>go({seg:k}))));
   const shown=out.filter(o=>S.seg==="all"?o.t!=="seg-only":o.t.split(" ").includes(S.seg));
   $("sections").innerHTML=shown.length?shown.map(o=>o.h).join(""):`<p class="lead" style="padding:30px 0">Nothing tracked for this segment here.</p>`;
   for(const [id,charts] of later) charts.forEach((c,i)=>{const el=$(id+"_"+i); if(el) bar(el,ps,c)});
