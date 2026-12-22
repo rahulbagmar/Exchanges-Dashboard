@@ -381,7 +381,7 @@ function method(){
     ${tr("Cash","₹"+f(n.cash),"each side")}${tr("Equity futures","₹"+f(n.fut),"each side")}${tr("Equity options","₹"+f(n.opt)+" of premium","each side")}
     ${tr("NSE IX futures","₹"+f(n.ixf),"each side")}${tr("NSE IX options","₹"+f(n.ixo)+" of premium","one side")}
     ${tr("Currency","₹"+f(n.curf)+" fut · ₹"+f(n.curo)+" opt prem","each side")}${tr("Commodity","₹"+f(n.comf)+" fut · ₹"+f(n.como)+" opt prem","each side")}
-    ${tr("Mutual fund","₹"+f(n.mf)+" per order (subscriptions + redemptions)",(n.mf_q||[]).map(q=>q[0]+" ₹"+f(q[1])).join(" · "))}</tbody></table>`;
+    ${tr("Mutual fund","₹"+f(n.mf)+" per subscription order","")}</tbody></table>`;
   $("r-bse").innerHTML=`<div class="ph"><h3>BSE rates used now (FY27)</h3><span>₹ per crore</span></div><table class="kt"><tbody>
     ${tr("Cash: groups A, B, E, F, G, T","₹"+f(b.cash[0]),"each side")}${tr("Cash: SME, InvIT/REIT (M, MT, MS, TS, IF, R)","₹"+f(b.cash[1]),"each side")}
     ${tr("Cash: groups X, XT, Z","₹"+f(b.cash[2]),"each side")}${tr("Cash: groups P, ZP","₹"+f(b.cash[3]),"each side")}
@@ -391,12 +391,12 @@ function method(){
   $("method").innerHTML=`<h4>What the numbers are</h4><p>Estimated transaction-charge revenue: each day's turnover (or orders) × the exchange's rate in force, summed. Both screens give the same numbers as the two research workbooks (NSE: aa.xlsx and its reformatted copy; BSE: BSE_Daywise_Turnover_FY26_v2.xlsx).</p>
     <h4>NSE</h4><ul><li>FY23–FY26 use each year's rates from aa.xlsx (back-solved to the RHP where NSE charged slab rates). FY27 uses the latest implied rates (from 1 Mar 2026, back-solved to Q4 FY26).</li>
     <li>On the rates known at the time, Q1 FY27 came within −0.03% of NSE's reported transaction charges, and Q2 FY27 within −0.19%.</li>
-    <li>NSE IX (GIFT Nifty) is converted from US$ at the USD/INR close. Mutual fund = all orders (subscriptions + redemptions, the count NSE reports) × each quarter's rate = NSE's reported MF revenue ÷ that quarter's orders (Q2 FY27: ₹13 cr ÷ 6.72 crore orders). A quarter not reported yet uses the nearest reported quarter's rate. FY23–FY26 use subscription orders, as in aa.xlsx.</li></ul>
+    <li>NSE IX (GIFT Nifty) is converted from US$ at the USD/INR close. Mutual fund = subscription orders × the latest implied rate per order (₹1.74; Q2 FY27's reported ₹13 cr implies about ₹2.30).</li></ul>
     <h4>BSE</h4><ul><li>Cash: turnover by scrip group × BSE's published rate for that group (Equity Master Circular, Section 3.3), both sides.</li>
-    <li>Options: Sensex/Bankex premium turnover × ₹ per crore, both sides. From 1 Oct 2024 the published flat ₹3,250 is used (FY27 included; FY23 to H1 FY25, when slab charges applied, use each quarter's rate implied from reported revenue).</li>
+    <li>Options: Sensex/Bankex premium turnover × ₹3,250 per crore, both sides (flat rate from 1 Oct 2024 to 31 Dec 2026; FY23 to H1 FY25, when slab charges applied, use each quarter's rate implied from reported revenue).</li>
     <li>StAR MF: orders × reported quarterly MF revenue ÷ orders. Until BSE reports a quarter, the previous quarter's rate carries forward.</li>
     <li>From 1 Jan 2027 BSE's published charges change (notices 20261217-21 and 20261217-22): cash groups A, B, E, F, FC, G, GC, NS, NT, W and T go from ₹375 to ₹300, and Sensex/Bankex options from ₹3,250 to ₹3,550 of premium. The model applies them from that date. Other BSE charges are unchanged.</li></ul>
-    <h4>Market data</h4><p>Average daily turnover = turnover ÷ that exchange's trading days. BSE share = BSE ÷ (NSE + BSE). Options notional and premium cover index and stock options. NSE cash = equity cash market traded value; BSE cash = all scrip groups. MF orders: all orders (subscriptions + redemptions) on both exchanges.</p>
+    <h4>Market data</h4><p>Average daily turnover = turnover ÷ that exchange's trading days. BSE share = BSE ÷ (NSE + BSE). Options notional and premium cover index and stock options. NSE cash = equity cash market traded value; BSE cash = all scrip groups. MF orders: NSE counts subscription orders (what its MF revenue is built on), BSE counts all StAR MF orders.</p>
     <h4>Sources and updates</h4><p>NSE daily business growth, NSE MFSS statistics, NSE IX daily turnover, BSE market summary, BSE derivatives archive and BSE StAR MF statistics. Updated every morning for the previous trading day.</p>`;
 }
 
