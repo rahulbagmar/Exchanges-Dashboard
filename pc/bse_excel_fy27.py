@@ -21,10 +21,6 @@ QUARTERS = [("Q1 FY27", dt.datetime(2026, 4, 1), dt.datetime(2026, 6, 30)),
             ("Q3 FY27", dt.datetime(2026, 10, 1), dt.datetime(2026, 12, 31)),
             ("Q4 FY27", dt.datetime(2027, 1, 1), dt.datetime(2027, 3, 31))]
 B0 = 88  # first row of the FY27 block in 'Transaction Charges'
-# FY27 Sensex/Bankex options rate (Rs per crore of premium, each side), back-solved to BSE's reported H1 FY27
-# transaction charges (Q1 Rs 1,327.7 cr, Q2 Rs 1,127.8 cr, incl. StAR MF Rs 145.7 cr for H1). At the published
-# Rs 3,250 the model ran 2.9% (Q1) and 2.8% (Q2) under reported; 3,353.2 closes the H1 gap. Written to C96.
-OPT27 = 3353.22
 # BSE notices 20261217-21 and 20261217-22 (17 Dec 2026), effective 1 Jan 2027: cash groups A, B, E, F, FC, G, GC, NS, NT,
 # W, T from Rs 375 to Rs 300; Sensex/Bankex options from Rs 3,250 to Rs 3,550 of premium. Applied by date from the block at R0.
 CHANGE, CASH_NEW, OPT_NEW = dt.datetime(2027, 1, 1), 300, 3550
@@ -68,7 +64,7 @@ def main():
         for c, L, k in [(15, "I", 6), (16, "J", 7), (17, "K", 8)]:
             ws.cell(r, c, f"={L}{r}*{TC}!$C${k}*{TC}!$C$11")
         ws.cell(r, 18, f"=SUM(N{r}:Q{r})")
-        ws.cell(r, 19, f"=G{r}*{on('G')}*{TC}!$C$11")
+        ws.cell(r, 19, f"=G{r}*{on('B')}*{TC}!$C$11")
         ws.cell(r, 20, f"=R{r}+S{r}")
         ws.cell(r, 22, f"=INDEX({TC}!$C${B0+2}:$C${B0+5},MATCH(A{r},{TC}!$E${B0+2}:$E${B0+5},1))")
         ws.cell(r, 23, f"=U{r}*V{r}")
@@ -99,12 +95,6 @@ def main():
                        "quarter's (Q1 FY27 starts from Q4 FY26). Type the reported Rs mn in column B when it is out."))
         tc.cell(r, 5, a); tc.cell(r, 6, b)
         tc.cell(r, 7, f'=SUMIFS({S}!$U:$U,{S}!$A:$A,">="&E{r},{S}!$A:$A,"<="&F{r})')
-    for c in range(1, 9):
-        tc.cell(B0 + 8, c)._style = copy.copy(tc.cell(20, c)._style)
-    tc.cell(B0 + 8, 1, "FY27 Sensex/Bankex options rate (Rs/cr premium/side)")
-    tc.cell(B0 + 8, 3, OPT27)
-    tc.cell(B0 + 8, 4, ("Back-solved to BSE's reported H1 FY27 transaction charges (published rate C16 = Rs 3,250 ran ~2.9% "
-                        "under in both Q1 and Q2). Feeds column G of the rates-by-date block below."))
     tc.cell(B0 + 7, 1, ("FY27 cash buckets C6:C8 are unchanged from FY26. The Rs 375 bucket and the options rate change on 1-Jan-2027: "
                         "see the rates-by-date block in rows 98-101."))
     for c in range(1, 9):
@@ -113,20 +103,18 @@ def main():
         for i in range(2):
             tc.cell(R0 + 2 + i, c)._style = copy.copy(tc.cell(20 + i, c)._style)
     tc.cell(R0, 1, "FY27 sheet - Rs 375 cash bucket and Sensex/Bankex options rate by date")
-    for c, h in enumerate(["Period", "Published options rate (Rs/cr premium)", "Cash rate applied, groups A, B, E, F, G, T (Rs/cr)", "Basis",
-                           "From", "To", "Options rate applied (Rs/cr premium)"], 1):
+    for c, h in enumerate(["Period", "Options rate applied (Rs/cr premium)", "Cash rate applied, groups A, B, E, F, G, T (Rs/cr)", "Basis",
+                           "From", "To"], 1):
         tc.cell(R0 + 1, c, h)
-    blocks = [("1-Apr-2026 to 31-Dec-2026", "=$C$16", "=$C$5", "Published cash rate; options rate is the calibrated C96.",
-               QUARTERS[0][1], CHANGE - dt.timedelta(days=1), f"=$C${B0+8}"),
-              ("1-Jan-2027 onwards", OPT_NEW, CASH_NEW,
-               "BSE notices 20261217-21 (cash) and 20261217-22 (options), 17-Dec-2026. Options rate applied = C96 x new / old published "
-               "rate, so the calibration to reported revenue is kept.",
-               CHANGE, QUARTERS[-1][2], f"=$C${B0+8}*B{R0+3}/B{R0+2}")]
+    blocks = [("1-Apr-2026 to 31-Dec-2026", "=$C$16", "=$C$5", "Published rates, unchanged from FY26 (link to C16 and C5).",
+               QUARTERS[0][1], CHANGE - dt.timedelta(days=1)),
+              ("1-Jan-2027 onwards", OPT_NEW, CASH_NEW, "BSE notices 20261217-21 (cash) and 20261217-22 (options), 17-Dec-2026.",
+               CHANGE, QUARTERS[-1][2])]
     for i, vals in enumerate(blocks):
         for c, v in enumerate(vals, 1):
             tc.cell(R0 + 2 + i, c, v)
-        for c in (3, 7):
-            tc.cell(R0 + 2 + i, c).number_format = "#,##0.00"
+        for c in (2, 3):
+            tc.cell(R0 + 2 + i, c).number_format = "#,##0"
     wb.save(XL)
     print(f"BSE workbook: '{SHEET}' {len(data)} days, {data[0]['date']} to {data[-1]['date']}")
 
