@@ -5,6 +5,8 @@ Range: from the last day held minus 3 days (picks up late MF figures) to today a
 Days already held are replaced. Each exchange is tried on its own: if one refuses (NSE often blocks
 requests from cloud servers), its files are left as they are and the log says so. Always exits 0 so the
 site is rebuilt from whatever data is there. Usage: python scripts/fetch_daily.py [FROM TO]
+MCX (mcx()) is not fetched here: MCX's firewall refuses GitHub's servers (403 Access Denied, tested 22 Dec 2026),
+so the PC job (pc/daily_pc.py) calls mcx() instead.
 """
 import csv, datetime as dt, os, sys, time
 import requests
@@ -151,6 +153,42 @@ def bse(a, b):
         merge("bse_fy27.csv", out)
     else:
         print("  BSE: no new published days")
+
+
+MCX_COLS = ["date", "instrument", "segment", "commodity", "contracts", "quantity", "total_value_lakhs", "premium_lakhs"]
+
+
+def mcx(a, b):
+    """MCX day-wise detail (same request as fetch_new_days.js in Rahul's MCX folder), merged into data/mcx_detail.csv.
+    One row per date, instrument, segment and commodity, values in Rs lakhs. Only OPTFUT may carry a premium."""
+    s = requests.Session()
+    s.headers.update({"User-Agent": UA, "Accept": "application/json, text/javascript, */*; q=0.01", "Accept-Language": "en-US,en;q=0.9",
+                      "X-Requested-With": "XMLHttpRequest", "Referer": "https://www.mcxindia.com/market-data/historical-data"})
+    s.get("https://www.mcxindia.com/market-data/historical-data", timeout=30)
+    num = lambda v: 0.0 if v in (None, "", "-") else float(str(v).replace(",", ""))
+    new = []
+    for y, m in months(a, b):
+        first, last = max(a, dt.date(y, m, 1)), min(b, dt.date(y + (m == 12), m % 12 + 1, 1) - dt.timedelta(days=1))
+        q = (f"GroupBy=D&Segment=ALL&CommodityHead=ALL&Commodity=ALL&Startdate={first:%m/%d/%Y}&EndDate={last:%m/%d/%Y}"
+             "&InstrumentName=ALL")
+        rows = get(s, f"https://www.mcxindia.com/GetHistoricalDataDetails?{q}")["Data"]["Data"] or []
+        for x in rows:
+            prem = x.get("PremiumTurnover")
+            prem = "" if x.get("Instrumentname") != "OPTFUT" or prem in (None, "", "-") else num(prem)
+            new.append([dt.datetime.strptime(x["Date"].strip(), "%d %b %Y").date().isoformat(), x["Instrumentname"], x["Segment"],
+                        x["Commodity"], int(num(x.get("TradedContract"))), num(x.get("Quantity")), num(x.get("TotalValue")), prem])
+        print(f"  MCX {M[m - 1]} {y}: {len(rows)} row(s)")
+    if not new:
+        print("  MCX: no new published days")
+        return
+    path = os.path.join(DATA, "mcx_detail.csv")
+    days = {r[0] for r in new}
+    with open(path, encoding="utf-8") as fh:
+        old = [r for r in csv.reader(fh)][1:]
+    out = sorted([r for r in old if r[0] not in days] + [[str(v) for v in r] for r in new], key=lambda r: (r[0], r[1], r[2], r[3]))
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh); w.writerow(MCX_COLS); w.writerows(out)
+    print(f"  mcx_detail.csv: {len(days)} day(s) merged, last {out[-1][0]}")
 
 
 def main(argv):

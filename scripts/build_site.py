@@ -8,6 +8,9 @@ Runs on the CSVs in data/ and the rates in config/rates.json alone, so it works 
   BSE FY27:      data/bse_fy27.csv at the rates in config/rates.json, each day at the rates in force on it
                  ("changes" lists revisions by effective date); StAR MF rate per order from
                  data/bse_mf_reported.csv (a quarter not yet reported carries the previous quarter's rate)
+  MCX (from 2 Jan 2023): data/mcx_detail.csv at the flat rates in config/rates.json: futures (FUTCOM + FUTIDX) on
+                 turnover, options (OPTFUT) on premium. MCX publishes daily option premium only from 2 Sep 2024, so
+                 options revenue, notional and premium are left at 0 before that.
 Usage: python scripts/build_site.py
 """
 import csv, datetime as dt, json, os
@@ -119,13 +122,35 @@ def bse(rates):
     return out, max(out), brates
 
 
+def mcx(rates):
+    m = rates["mcx"]
+    D = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0])          # futures turnover, options notional, options premium (Rs cr), lots
+    for r in rows("mcx_detail.csv"):
+        x, ins = D[r["date"]], r["instrument"]
+        if ins in ("FUTCOM", "FUTIDX"):
+            x[0] += f(r["total_value_lakhs"]) / 100
+        elif ins == "OPTFUT" and r["date"] >= m["opt_start"]:
+            x[1] += f(r["total_value_lakhs"]) / 100
+            x[2] += f(r["premium_lakhs"]) / 100
+        x[3] += f(r["contracts"])
+    out = {}
+    for d, (fut, optn, prem, lots) in D.items():
+        if not lots:
+            continue
+        # columns as for BSE's activity: options rev, futures rev, (no cash), futures, options notional, premium, (no MF)
+        out[dt.date.fromisoformat(d)] = [prem * m["opt"] * m["sides"] / 1e7, fut * m["fut"] * m["sides"] / 1e7, 0.0, fut, optn, prem, 0.0]
+    return out, max(out)
+
+
 def main():
     rates = json.load(open(os.path.join(ROOT, "config", "rates.json"), encoding="utf-8"))
     n, n_last = nse(rates)
     b, b_last, brates = bse(rates)
+    m, m_last = mcx(rates)
     pack = lambda D: [[(d - EPOCH).days] + [round(v, 6) for v in D[d]] for d in sorted(D)]
     data = {"first": "2022-04-01", "nse_asof": n_last.isoformat(), "bse_asof": b_last.isoformat(),
-            "nse": pack(n), "bse": pack(b),
+            "nse": pack(n), "bse": pack(b), "mcx": pack(m), "mcx_asof": m_last.isoformat(),
+            "mcx_rates": {k: rates["mcx"][k] for k in ["fut", "opt", "sides", "opt_start"]},
             "nse_rates27": {k: rates["nse"][k] for k in ["cash", "fut", "opt", "ixf", "ixo", "curf", "curo", "comf", "como", "mf"]},
             "bse_rates": brates, "built": dt.datetime.now(IST).strftime("%d %b %Y %H:%M IST")}
     tpl = open(os.path.join(ROOT, "site", "template.html"), encoding="utf-8").read()
@@ -141,7 +166,8 @@ def main():
     print("check NSE FY27 to date Rs cr", round(fy(n, 7, FY27, n_last), 2), "| BSE FY27 to date Rs cr", round(fy(b, 3, FY27, b_last), 2),
           "| NSE FY26", round(fy(n, 7, dt.date(2025, 4, 1), dt.date(2026, 3, 31)), 2),
           "| BSE FY26", round(fy(b, 3, dt.date(2025, 4, 1), dt.date(2026, 3, 31)), 2))
-    print(f"Dashboard built: NSE to {n_last}, BSE to {b_last} ({len(html)//1024} KB)")
+    print("check MCX FY27 to date Rs cr", round(fy(m, 2, FY27, m_last), 2), "| MCX FY26", round(fy(m, 2, dt.date(2025, 4, 1), dt.date(2026, 3, 31)), 2))
+    print(f"Dashboard built: NSE to {n_last}, BSE to {b_last}, MCX to {m_last} ({len(html)//1024} KB)")
 
 
 if __name__ == "__main__":
