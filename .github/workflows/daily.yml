@@ -1,9 +1,8 @@
 name: Daily update
 
 on:
-  schedule:
-    - cron: "30 15 * * 1-5"   # 21:00 IST, after NSE publishes the day's figures; the PC job pulls them at 22:00
-    - cron: "30 1 * * 2-6"    # 07:00 IST, picks up late MF figures
+  # No timer here: one daily run at 6 AM IST (a Claude scheduled task) starts this workflow for NSE,
+  # then adds BSE and MCX from Rahul's PC.
   push:
     branches: [main]
     paths: ["data/**", "config/**", "site/**", "scripts/build_site.py"]

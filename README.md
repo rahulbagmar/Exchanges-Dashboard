@@ -7,8 +7,8 @@ and published with GitHub Pages.
 
 | When | What runs | What it does |
 |---|---|---|
-| 21:00 IST and 07:00 IST, weekdays | `Daily update` workflow on GitHub | Fetches new NSE days (and tries BSE) (`scripts/fetch_daily.py`), saves them to `data/`, rebuilds and publishes the site |
-| 22:00 IST nightly on Rahul's PC (`pc/daily_pc.py`), which sends BSE `data/` here | same workflow | Rebuilds and publishes from the pushed data |
+| 6:00 AM IST daily (one Claude scheduled task) | starts the `Daily update` workflow | Fetches new NSE days (`scripts/fetch_daily.py`), saves them to `data/`, rebuilds and publishes the site |
+| same 6:00 AM run, via the browser on Rahul's PC | pushes BSE and MCX `data/`, which reruns the workflow | Rebuilds and publishes; then updates the Excel files on the PC |
 
 Tested 21 Dec 2026: the NSE APIs answer from GitHub's servers, so NSE equity, F&O, currency, commodity and MF
 days update with no PC involved. BSE's API refuses GitHub's servers (HTTP 403), so BSE days, NSE IX days and the
