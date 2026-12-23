@@ -1,6 +1,6 @@
 """Builds NSE_Daywise_Turnover_v2.xlsx: the NSE workbook aa.xlsx laid out like the BSE workbook.
 
-One sheet per year ('NSE FY27' ... 'NSE FY23'), one row per day with every segment's turnover and
+One sheet per year ('NSE FY27' ... 'NSE FY22'; FY19-FY21 are NSE's reported yearly totals only, on their own sheet), one row per day with every segment's turnover and
 revenue, and one 'Transaction Charges' sheet with all rates and their basis. Inputs, rates and rate
 periods are read from aa.xlsx (its formulas say which rate row each day uses), so the revenue is the
 same as aa.xlsx; nothing is re-estimated. aa.xlsx is not changed. Usage: python -I nse_excel_v2.py
@@ -16,7 +16,8 @@ from openpyxl.utils import get_column_letter as CL
 BASE = os.environ.get("EXCH_BASE") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(BASE, "NSE data", "aa.xlsx")
 OUT = os.path.join(BASE, "NSE data", "NSE_Daywise_Turnover_v2.xlsx")
-FYS = [("FY27", " FY27"), ("FY26", ""), ("FY25", " FY25"), ("FY24", " FY24"), ("FY23", " FY23")]
+FYS = [("FY27", " FY27"), ("FY26", ""), ("FY25", " FY25"), ("FY24", " FY24"), ("FY23", " FY23"), ("FY22", " FY22")]
+REP = "NSE reported FY19-FY22"   # sheet of aa.xlsx with the reported yearly totals, copied as it is
 NUM2 = "[>=10000000]##\\,##\\,##\\,##0.00;[>=100000]##\\,##\\,##0.00;##,##0.00"
 NUM0 = "[>=10000000]##\\,##\\,##\\,##0;[>=100000]##\\,##\\,##0;##,##0"
 THIN = Side(style="thin")
@@ -34,22 +35,25 @@ def num(v):
 
 def read_fy(wb, fy, suf):
     """Returns {date: inputs}, [periods], mf_periods, notes for one year of aa.xlsx."""
-    cs, gi, co, mf = (wb[n + suf] for n in ("Cash & Stock", "GIFT Nifty", "Commodity", "Mutual Fund"))
+    cs, co, mf = (wb[n + suf] for n in ("Cash & Stock", "Commodity", "Mutual Fund"))
+    gi = wb["GIFT Nifty" + suf] if "GIFT Nifty" + suf in wb.sheetnames else None   # FY22 has no NSE IX figures
     day = defaultdict(dict)
     rate_rows = {}
     for r in range(2, cs.max_row + 1):
         a = cs.cell(r, 1).value
-        if not isinstance(a, dt.datetime) or num(cs.cell(r, 2).value) is None:
+        if not isinstance(a, dt.datetime) or all(num(cs.cell(r, c).value) is None for c in (2, 3, 10)):
             continue
         x = day[a]
         assert "cash" not in x, f"{fy}: duplicate date {a}"
         for k, c in [("cash", 2), ("sf", 3), ("if", 4), ("son", 6), ("ion", 7), ("sop", 8), ("iop", 9), ("cf", 10), ("con", 11), ("cop", 12)]:
             x[k] = num(cs.cell(r, c).value) or 0
+        if x["sf"] and num(cs.cell(r, 2).value) is None:
+            x["cash"] = None                             # equity traded but the cash turnover is missing: keep it blank
         rows_used = {int(m) for c in range(13, 18) for m in re.findall(r"[A-Z]{2}\$(\d+)", str(cs.cell(r, c).value))}
         assert len(rows_used) == 1, (fy, r, rows_used)
         rate_rows[a] = rows_used.pop()
     gs = set()
-    for r in range(2, gi.max_row + 1):
+    for r in range(2, gi.max_row + 1) if gi else ():
         a = gi.cell(r, 1).value
         if not isinstance(a, dt.datetime) or num(gi.cell(r, 3).value) is None:
             continue
@@ -57,9 +61,12 @@ def read_fy(wb, fy, suf):
         assert "ix_fx" not in x, f"{fy}: duplicate NSE IX date {a}"
         x["ix_contracts"], x["ix_fx"], x["ix_fut_usd"], x["ix_prem_usd"] = (num(gi.cell(r, c).value) or 0 for c in (2, 3, 4, 6))
         gs.add((re.findall(r"\$S\$(\d+)", str(gi.cell(r, 10).value))[0], re.findall(r"\$T\$(\d+)", str(gi.cell(r, 11).value))[0]))
-    assert len(gs) == 1, (fy, gs)
-    srow, trow = (int(v) for v in gs.pop())
-    ixf_rate, ixo_rate = gi.cell(srow, 19).value, gi.cell(trow, 20).value
+    if gi:
+        assert len(gs) == 1, (fy, gs)
+        srow, trow = (int(v) for v in gs.pop())
+        ixf_rate, ixo_rate = gi.cell(srow, 19).value, gi.cell(trow, 20).value
+    else:
+        ixf_rate = ixo_rate = 0
     cr = set()
     for r in range(2, co.max_row + 1):
         a = co.cell(r, 1).value
@@ -173,7 +180,7 @@ def main():
         cell(tc, r, 1, f"{fy}: {p['label']}")
         cell(tc, r, 2, fy_start(fy)[0] if p is years[fy][1][0] else p["from"], fmt="dd-mmm-yyyy")
         for c, k in enumerate(["cash", "fut", "opt", "ixf", "ixo", "curf", "curo", "comf", "como"], 3):
-            cell(tc, r, c, p[k], BLUE, fmt="#,##0.00")
+            cell(tc, r, c, p[k] or None, BLUE, fmt="#,##0.00")
         cell(tc, r, 12, fy)
     last = first + len(eq_rows) - 1
     nr = last + 2
@@ -241,9 +248,14 @@ def main():
                 fmt = "dd-mmm-yyyy" if c == 1 else ("0.000" if c == 19 else (NUM0 if c in (16, 22) else NUM2))
                 cell(ws, r, c, v, fmt=fmt)
             ws.cell(r, 5).value = f"=C{r}+D{r}"
-            ws.cell(r, 20).value = f"=Q{r}*S{r}/10"
-            ws.cell(r, 21).value = f"=R{r}*S{r}/10"
+            has_ix = years[fy][1][0]["ixf"]
+            if has_ix:
+                ws.cell(r, 20).value = f"=Q{r}*S{r}/10"
+                ws.cell(r, 21).value = f"=R{r}*S{r}/10"
             for col, base, rc, sides in REV:
+                if (col in ("AA", "AB") and not has_ix) or (col == "X" and "cash" in x and x["cash"] is None):
+                    cell(ws, r, openpyxl.utils.column_index_from_string(col), None)   # no data: blank, not zero
+                    continue
                 turn = f"({base.format(r=r)}{r})" if "{r}" in base else f"{base}{r}"
                 mult = f"*{TC}!$C$4" if sides == 2 else ""
                 cell(ws, r, openpyxl.utils.column_index_from_string(col), f"={turn}*{rate(rc, r)}{mult}", fmt=NUM0)
@@ -254,6 +266,18 @@ def main():
         for c, w in enumerate(widths, 1):
             ws.column_dimensions[CL(c)].width = w
         ws.freeze_panes = "B2"
+    if REP in src.sheetnames:
+        ws = out.create_sheet(REP, index=len(out.sheetnames) - 1)
+        for row in src[REP].iter_rows():
+            for c in row:
+                if c.value is not None:
+                    v = c.value
+                    if isinstance(v, str) and "'Total FY22'" in v:
+                        v = "=SUM('NSE FY22'!AI:AI)/10000000"
+                    y = ws.cell(c.row, c.column, v)
+                    y.font, y.number_format = (BOLD if c.font.b else PLAIN), c.number_format
+        for k, dim in src[REP].column_dimensions.items():
+            ws.column_dimensions[k].width = dim.width
     try:
         out.save(OUT)
     except PermissionError:
