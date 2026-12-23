@@ -22,6 +22,7 @@ Run it by hand: **Actions → Daily update → Run workflow** (optionally with a
 
 - `data/nse_eq.csv`, `nse_com.csv`, `nse_mf.csv`, `nseix.csv`, `bse_fy27.csv`: FY27 daily figures
 - `data/nse_hist.csv`: NSE FY23–FY26 daily revenue, frozen from `aa.xlsx` (`scripts/freeze_history.py`)
+- `data/bse_hist_fy19.csv`: BSE FY19–FY22 daily revenue, rates worked back from BSE's reported revenue
 - `data/bse_hist.csv`: BSE FY23–FY26 daily revenue from the BSE workbook
 - `data/bse_mf_reported.csv` (Rs mn): reported BSE StAR MF revenue by quarter, from 'Transaction Charges' B90-B93 of the
   BSE workbook; a blank quarter carries the previous quarter's rate
