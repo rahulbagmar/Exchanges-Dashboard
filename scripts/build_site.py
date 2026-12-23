@@ -1,7 +1,8 @@
 """Builds site/index.html: the BSE + NSE revenue tracker (one self-contained page, data included).
 
 Runs on the CSVs in data/ and the rates in config/rates.json alone, so it works on GitHub Actions.
-  NSE FY23-FY26: data/nse_hist.csv (frozen from aa.xlsx by freeze_history.py)
+  NSE FY19-FY21: data/nse_reported.csv, NSE's reported yearly transaction charges only (it gave no split by line)
+  NSE FY22-FY26: data/nse_hist.csv (frozen from aa.xlsx by freeze_history.py); no NSE IX figures for FY22
   NSE FY27:      data/nse_eq.csv, nse_com.csv, nse_mf.csv, nseix.csv at the FY27 rates; MF = subscription
                  orders x the rate per subscription order in config/rates.json, as in aa.xlsx
   BSE FY19-FY22: data/bse_hist_fy19.csv (rates worked back from BSE's reported revenue; F&O charges were waived, so nil)
@@ -176,7 +177,11 @@ def main():
     b, b_last, brates = bse(rates)
     m, m_last = mcx(rates)
     pack = lambda D: [[(d - EPOCH).days] + [round(v, 6) for v in D[d]] for d in sorted(D)]
-    data = {"first": "2022-04-01", "bse_first": "2018-04-01", "nse_asof": n_last.isoformat(), "bse_asof": b_last.isoformat(),
+    data = {"first": "2022-04-01", "bse_first": "2018-04-01", "nse_first": "2021-04-01",
+            "nse_reported": {r["fy"]: f(r["total_cr"]) for r in rows("nse_reported.csv")},
+            # NSE trading days with no cash turnover on NSE's site: shown as a dash, not as zero
+            "nse_nocash": [(d - EPOCH).days for d, v in sorted(n.items()) if v[12] and not v[7]],
+            "nse_asof": n_last.isoformat(), "bse_asof": b_last.isoformat(),
             "nse": pack(n), "bse": pack(b), "mcx": pack(m), "mcx_asof": m_last.isoformat(),
             "mcx_rates": {k: rates["mcx"][k] for k in ["fut", "opt", "sides", "opt_start"]},
             "mcx_families": [n for n, _ in MCX_FAMILIES],
@@ -200,6 +205,7 @@ def main():
     print("check NSE FY27 to date Rs cr", round(fy(n, 7, FY27, n_last), 2), "| BSE FY27 to date Rs cr", round(fy(b, 3, FY27, b_last), 2),
           "| NSE FY26", round(fy(n, 7, dt.date(2025, 4, 1), dt.date(2026, 3, 31)), 2),
           "| BSE FY26", round(fy(b, 3, dt.date(2025, 4, 1), dt.date(2026, 3, 31)), 2))
+    print("check NSE", " | ".join(f"FY{y % 100} {fy(n, 7, dt.date(y - 1, 4, 1), dt.date(y, 3, 31)):.2f}" for y in range(2022, 2027)))
     print("check BSE", " | ".join(f"FY{y % 100} {fy(b, 3, dt.date(y - 1, 4, 1), dt.date(y, 3, 31)):.2f}" for y in range(2019, 2027)))
     print("check MCX FY27 to date Rs cr", round(fy(m, 2, FY27, m_last), 2), "| MCX FY26", round(fy(m, 2, dt.date(2025, 4, 1), dt.date(2026, 3, 31)), 2))
     gap = max(abs(sum(v[:2]) - sum(v[7:])) for v in m.values())

@@ -1,7 +1,7 @@
 """One-off: freezes the parts of the workbooks the website needs, so the daily build runs on CSVs alone.
 
 Reads the NSE workbook aa.xlsx with nse_excel_v2.read_fy (same rates and rate periods as the workbook) and writes
-  data/nse_hist.csv  FY23-FY26 per-day NSE revenue (Rs cr) and activity, exactly as build_combined.py computed it
+  data/nse_hist.csv  FY22-FY26 per-day NSE revenue (Rs cr) and activity, exactly as build_combined.py computed it
   data/nseix.csv     FY27 NSE IX days (contracts, US$ mn) with the USD/INR used
   config/rates.json  NSE FY27 rates (updates the "nse" block; the "bse" block is kept)
 Usage: python -I scripts/freeze_history.py <path to aa.xlsx> <folder holding nse_excel_v2.py>
@@ -43,7 +43,7 @@ def main(xl, backend):
                  g("cf") * p["curf"] * 2 + g("cop") * p["curo"] * 2, g("com_fut") * p["comf"] * 2 + g("com_optprem") * p["como"] * 2,
                  g("mf_sub") * mrate[id(m)]]
             hist[d.date()] = [v / 1e7 for v in r] + [g("cash"), g("sf") + g("if"), g("son") + g("ion"), g("sop") + g("iop"), g("mf_sub"),
-                                                     1 if g("cash") > 0 else 0]
+                                                     1 if g("cash") > 0 or g("sf") + g("if") > 0 else 0]
     cols = ["date", "rev_cash", "rev_fut", "rev_opt", "rev_nseix", "rev_currency", "rev_commodity", "rev_mf",
             "cash", "fut", "opt_notional", "opt_prem", "mf_orders", "equity_day"]
     with open(os.path.join(ROOT, "data", "nse_hist.csv"), "w", newline="", encoding="utf-8") as fh:

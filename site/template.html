@@ -131,8 +131,10 @@ const ymd=t=>{const x=new Date(t*DAY); return [x.getUTCFullYear(),x.getUTCMonth(
 const mk=(y,m,d)=>Date.UTC(y,m-1,d)/DAY;
 const nice=t=>{const [y,m,d]=ymd(t); return `${d} ${MN[m-1]} ${y}`};
 const fyLab=f=>"FY"+String(f%100).padStart(2,"0");
-/* BSE goes back to FY19; NSE (and MCX) start at NST, so Market starts there too and never compares BSE with nothing */
-const FIRST=toDay(D.bse_first||D.first), NST=toDay(D.first), START={nse:NST,bse:FIRST};
+/* BSE has daily data from FY19 and NSE from FY22 (FY19 to FY21 are NSE's reported yearly totals only); MCX and Market start at NST */
+const FIRST=toDay(D.bse_first||D.first), NST=toDay(D.first), START={nse:toDay(D.nse_first||D.first),bse:FIRST};
+const TAB0={market:NST,nse:START.nse,bse:FIRST,mcx:NST}, NREP=D.nse_reported||{}, NOCASH=new Set(D.nse_nocash||[]);
+const isRep=p=>p.k[0]==="y"&&p.a<START.nse&&NREP[p.fy]!=null;
 
 /* ---- data ---- */
 function makeEx(key,name,rows,asof,segs,act,isDay){
@@ -170,17 +172,18 @@ const yback=t=>{const [y,m,d]=ymd(t); return mk(y-1,m,Math.min(d,new Date(Date.U
 const PC={};
 function periods(g){
   const P=allPeriods(g);
-  return S.tab==="bse"?P:P.filter(p=>S.tab==="market"?p.a>=NST:p.b>=NST);
+  return S.tab==="bse"?P:P.filter(p=>S.tab==="market"?p.a>=NST:p.b>=TAB0[S.tab]||(S.tab==="nse"&&isRep(p)));
 }
 function allPeriods(g){
-  if(PC[g]) return PC[g];
+  const ck=g==="day"&&S.tab==="bse"?"bseday":g;
+  if(PC[ck]) return PC[ck];
   const out=[];
-  if(g==="day"){ for(const t of [...EX.bse.days.filter(t=>t<NST),...EX.nse.days]){const [y,m,d]=ymd(t); out.push({k:"d"+t,y,m,short:String(d),lab:`${d} ${MN[m-1]}`,long:nice(t),a:t,b:t,back:t-364})} }
+  if(g==="day"){ for(const t of ck==="bseday"?[...EX.bse.days.filter(t=>t<NST),...EX.nse.days.filter(t=>t>=NST)]:EX.nse.days){const [y,m,d]=ymd(t); out.push({k:"d"+t,y,m,short:String(d),lab:`${d} ${MN[m-1]}`,long:nice(t),a:t,b:t,back:t-364})} }
   else if(g==="week"){ let s=FIRST-((new Date(FIRST*DAY).getUTCDay()+6)%7); if(s<FIRST) s+=7; for(;s<=LAST;s+=7){const [y,m,d]=ymd(s); out.push({k:"w"+s,y,m,short:`${d} ${MN[m-1]}`,lab:`${d} ${MN[m-1]}`,long:"Week of "+nice(s),a:s,b:s+6,back:s-364})} }
   else if(g==="month"){ let [y,m]=ymd(FIRST); while(mk(y,m,1)<=LAST){const a=mk(y,m,1); out.push({k:"m"+a,y,m,short:MN[m-1],lab:`${MN[m-1]} ’${String(y).slice(2)}`,long:`${MN[m-1]} ${y}`,a,b:mk(y,m+1,1)-1}); m++; if(m>12){m=1;y++}} }
   else if(g==="quarter"){ let [y,m]=ymd(FIRST); while(mk(y,m,1)<=LAST){const a=mk(y,m,1), fy=m>=4?y+1:y, q=Math.floor(((m+8)%12)/3)+1; out.push({k:"q"+a,fy,q,short:"Q"+q,lab:`Q${q} ${fyLab(fy)}`,long:`Q${q} ${fyLab(fy)} (${MN[m-1]}–${MN[(m+1)%12]} ${y})`,a,b:mk(y,m+3,1)-1}); m+=3; if(m>12){m-=12;y++}} }
   else { for(let fy=ymd(FIRST)[0]+1; mk(fy-1,4,1)<=LAST; fy++){const a=mk(fy-1,4,1); out.push({k:"y"+fy,fy,short:fyLab(fy),lab:fyLab(fy),long:`${fyLab(fy)} (Apr ${fy-1} – Mar ${fy})${mk(fy,4,1)-1>LAST?", to date":""}`,a,b:mk(fy,4,1)-1})} }
-  return PC[g]=out;
+  return PC[ck]=out;
 }
 /* the toggles shown in the row: 12 months of one year, 4 quarters of one FY, the days or weeks of one month, or every FY */
 function rowOf(g){
@@ -198,6 +201,13 @@ function fig(ex,p,old){
   else if(p.back!=null) r=span(ex,p.back,p.back+(b-p.a));
   else r=span(ex,yback(p.a),b===p.b?yback(p.b+1)-1:yback(b));
   if(old&&(p.back!=null?p.back:yback(p.a))<START[ex.key]) r=none(ex);
+  if(ex.key==="nse"){
+    /* FY19 to FY21: only NSE's reported yearly total exists; everything else stays a dash */
+    if(p.k[0]==="y"){const y=old?p.fy-1:p.fy; if(mk(y-1,4,1)<START.nse){r=none(ex); if(NREP[y]!=null){r.tot=NREP[y]; r.rep=1}}}
+    const a0=old?(p.back!=null?p.back:yback(p.a)):p.a, b0=a0+(p.b-p.a);
+    if(b0<NST) r.seg[3]=NaN;                                       /* no NSE IX figures before FY23 */
+    if(a0===b0&&NOCASH.has(a0)) r.seg[1]=r.act[0]=r.tot=NaN;       /* that day's cash turnover is missing on NSE's site */
+  }
   FC.set(key,r); return r;
 }
 
@@ -237,16 +247,16 @@ function render(){
   if(S.lastTab==="mcx"&&S.tab!=="mcx") S.seg="all";
   if(!TAB_SEGS[S.tab].includes(S.seg)) S.seg=TAB_SEGS[S.tab][0];
   S.lastTab=S.tab;
-  /* moving from BSE's older years to a tab that starts in FY23: go to the latest period */
-  if(S.tab!=="bse"&&mk(S.year,S.mon,1)<NST) Object.assign(S,{year:LY,mon:LM});
-  if(S.tab!=="bse"&&mk(S.fy-1,4,1)<NST) S.fy=LM>=4?LY+1:LY;
+  /* moving to a tab that starts later than the period in view: go to the latest period */
+  if(mk(S.year,S.mon,1)<TAB0[S.tab]) Object.assign(S,{year:LY,mon:LM});
+  if(mk(S.fy-1,4,1)<TAB0[S.tab]) S.fy=LM>=4?LY+1:LY;
   const P=periods(S.gran), keys=new Set(P.map(p=>p.k));
   S.sel=(S.sel||[]).filter(k=>keys.has(k)); if(!S.sel.length) S.sel=P.slice(-({day:5,week:6,month:6,quarter:4,year:5}[S.gran])).map(p=>p.k);
   const sel=P.filter(p=>S.sel.includes(p.k)), isM=S.tab==="market";
   $("asof").textContent=`Data up to ${nice(EX.nse.ASOF)} (NSE) · ${nice(EX.bse.ASOF)} (BSE) · ${nice(EX.mcx.ASOF)} (MCX)`;
   $("tabs").replaceChildren(...[["market","Market"],["nse","NSE"],["bse","BSE"],["mcx","MCX"]].map(([k,l])=>B(l,S.tab===k,()=>go({tab:k}),"aria-current")));
   $("gran").replaceChildren(...[["day","Day"],["week","Week"],["month","Month"],["quarter","Quarter"],["year","Year"]].map(([k,l])=>B(l,S.gran===k,()=>go({gran:k,sel:null}))));
-  const years=[...new Set(periods("month").map(p=>p.y))].reverse(), fys=periods("year").map(p=>p.fy).reverse();
+  const years=[...new Set(periods("month").map(p=>p.y))].reverse(), fys=[...new Set(periods("quarter").map(p=>p.fy))].reverse();
   const stp=(lab,canP,canN,dP,dN,aria)=>{const pv=B("‹",false,dP), nx=B("›",false,dN); pv.className=nx.className="step"; pv.disabled=!canP; nx.disabled=!canN;
     pv.setAttribute("aria-label","Previous "+aria); nx.setAttribute("aria-label","Next "+aria); const l=document.createElement("span"); l.className="fy"; l.textContent=lab; return [pv,l,nx]};
   let ctx=[];
@@ -257,7 +267,7 @@ function render(){
   if(ctx.length){const g=document.createElement("span"); g.className="gap"; ctx.unshift(g)}
   $("ctx").replaceChildren(...ctx);
   $("prow").replaceChildren(...rowOf(S.gran).map(p=>{const b=B(p.short,!p.off&&S.sel.includes(p.k),e=>pick(p.k,e)); if(p.off) b.disabled=true; return b}));
-  $("hint").innerHTML=`${sel.length===1?sel[0].long:sel.length+" periods selected"} · <kbd>Ctrl</kbd>+click to add a period · <kbd>Shift</kbd>+click to select a range`;
+  $("hint").innerHTML=`${sel.length===1?sel[0].long:sel.length+" periods selected"} · <kbd>Ctrl</kbd>+click to add a period · <kbd>Shift</kbd>+click to select a range${S.tab==="nse"&&sel.some(isRep)?"<br>FY19 to FY21 are the yearly totals NSE reported. NSE gave no split by segment or day for those years.":""}${S.tab==="nse"&&sel.some(p=>p.a<NST&&p.b>=START.nse)?"<br>FY22 has no NSE IX figures, and NSE's site has no cash turnover for 22 Nov 2021.":""}`;
 
   const Z=ex=>({seg:ex.segs.map(()=>0),act:[0,0,0,0,0],tot:0,days:0});
   const sum=(ex,old)=>sel.reduce((a,p)=>add(a,fig(ex,p,old)),Z(ex));
@@ -427,10 +437,10 @@ function sections(sel,n,b,no,bo){
     mcxSecs("com fno",0);
   } else {
     const x=S.tab==="nse"?n:b, o=S.tab==="nse"?no:bo;
-    sec("Revenue",`${ex.name}'s estimated transaction revenue for the selected periods.${partial?" The latest period is still in progress, so its bar shows revenue to date only.":""}${S.tab==="bse"&&ps.some(p=>p.a<NST)?" BSE had waived F&O charges for most of FY19 to FY22 and reported no F&O revenue for those years.":""}`,
-      `<div class="tiles">${tile("Revenue","₹"+f0(x.tot)+" cr",up(gr(x.tot,o.tot))+" vs a year ago",1)}${tile("Options revenue","₹"+f0(x.seg[0])+" cr",fp(x.seg[0]/x.tot*100,0)+" of revenue")}
-        ${tile("Cash revenue","₹"+f0(x.seg[1])+" cr",fp(x.seg[1]/x.tot*100,0)+" of revenue")}${tile("Revenue a day","₹"+f2(x.tot/x.days)+" cr",up(gr(x.tot/x.days,o.tot/o.days))+" vs a year ago")}</div>`+
-      pair([["Total revenue",ex,z=>z.tot,f0,grow(),1],["Options revenue",ex,z=>z.seg[0],f0,grow(),1]],lg(1,"Growth under each bar is against the bar before it")));
+    sec("Revenue",`${S.tab==="nse"&&ps.every(isRep)?"The yearly transaction revenue NSE reported.":ex.name+"'s estimated transaction revenue for the selected periods."}${partial?" The latest period is still in progress, so its bar shows revenue to date only.":""}${S.tab==="bse"&&ps.some(p=>p.a<NST)?" BSE had waived F&O charges for most of FY19 to FY22 and reported no F&O revenue for those years.":""}`,
+      `<div class="tiles">${tile("Revenue","₹"+f0(x.tot)+" cr",up(gr(x.tot,o.tot))+" vs a year ago",1)}${tile("Options revenue","₹"+f0(x.seg[0])+" cr",isFinite(x.seg[0]/x.tot)?fp(x.seg[0]/x.tot*100,0)+" of revenue":"")}
+        ${tile("Cash revenue","₹"+f0(x.seg[1])+" cr",isFinite(x.seg[1]/x.tot)?fp(x.seg[1]/x.tot*100,0)+" of revenue":"")}${tile("Revenue a day","₹"+f2(x.tot/x.days)+" cr",up(gr(x.tot/x.days,o.tot/o.days))+" vs a year ago")}</div>`+
+      pair([["Total revenue",ex,z=>z.tot,f0,grow(),1],["Options revenue",ex,z=>z.seg[0],f0,grow(),1]],lg(1,"Growth under each bar is against the bar before it"+(S.tab==="nse"&&ps.some(isRep)?"; lighter bars are NSE's reported totals":""))));
     TAG="fno";
     sec("Options","Premium as a % of notional, and the premium traded each day.",
       `<div class="tiles">${tile("Premium % of notional",fp(prem(x),3),"was "+fp(prem(o),3)+" a year ago",1)}${tile("Premium ADTO","₹"+f0(ad(x,3))+" cr",up(gr(ad(x,3),ad(o,3)))+" vs a year ago")}
@@ -449,7 +459,7 @@ function sections(sel,n,b,no,bo){
     const mi=S.tab==="nse"?4:2;
     sec("Mutual funds",S.tab==="nse"?"NSE MF Invest orders and revenue.":"BSE StAR MF orders and revenue.",
       `<div class="tiles">${tile("Orders a day",lakh(ad(x,4)),up(gr(ad(x,4),ad(o,4)))+" vs a year ago",1)}${tile("MF revenue","₹"+f2(x.seg[mi])+" cr",up(gr(x.seg[mi],o.seg[mi]))+" vs a year ago")}
-        ${tile("Revenue per order","₹"+(x.seg[mi]*1e7/x.act[4]).toFixed(2),"")}${tile("Share of revenue",fp(x.seg[mi]/x.tot*100,1),"")}</div>`+
+        ${tile("Revenue per order",isFinite(x.seg[mi]/x.act[4])?"₹"+(x.seg[mi]*1e7/x.act[4]).toFixed(2):"–","")}${tile("Share of revenue",fp(x.seg[mi]/x.tot*100,1),"")}</div>`+
       pair([["Orders a day, lakh",ex,z=>ad(z,4)/1e5,v=>v.toFixed(1)+" L",grow()],["MF revenue, ₹ cr",ex,z=>z.seg[mi],f2,grow(),1]],lg(1,"Growth under each bar is against the bar before it")));
     if(S.tab==="nse"){ TAG="com";
       sec("Commodity, currency and NSE IX","Smaller NSE segments.",
@@ -459,8 +469,9 @@ function sections(sel,n,b,no,bo){
   }
   $("segs").replaceChildren(...SEGS.filter(([k])=>TAB_SEGS[S.tab].includes(k)).map(([k,l])=>B(l,S.seg===k,()=>go({seg:k}))));
   /* "detail" sections show under their own segment only, so All stays a short overview */
-  const shown=out.filter(o=>S.seg==="all"?!o.t.split(" ").includes("detail"):o.t.split(" ").includes(S.seg));
-  $("sections").innerHTML=shown.length?shown.map(o=>o.h).join(""):`<p class="lead" style="padding:30px 0">Nothing tracked for this segment here.</p>`;
+  const onlyRep=S.tab==="nse"&&ps.every(isRep);
+  const shown=onlyRep?(S.seg==="all"?out.slice(0,1):[]):out.filter(o=>S.seg==="all"?!o.t.split(" ").includes("detail"):o.t.split(" ").includes(S.seg));
+  $("sections").innerHTML=shown.length?shown.map(o=>o.h).join(""):`<p class="lead" style="padding:30px 0">${onlyRep?"NSE reported only a yearly total for FY19 to FY21, so there is nothing to show by segment. Pick FY22 or later.":"Nothing tracked for this segment here."}</p>`;
   for(const [id,charts] of later) charts.forEach((c,i)=>{const el=$(id+"_"+i); if(el) bar(el,ps,c)});
 }
 /* single-series bar chart in the reference style: value on top, a note under each label */
@@ -468,11 +479,12 @@ function bar(el,ps,[title,ex,fn,fmt,under,rr,col]){
   const val=p=>ex?fn(fig(ex,p)):fn(p);
   const act=ps.map(val), full=act;
   const W=Math.max(el.clientWidth||480,280), H=250, L=8, R=8, T=26, Bt=46, cw=(W-L-R)/ps.length, bw=Math.min(cw*.55,90);
-  const mx=Math.max(...full.filter(v=>v!=null&&isFinite(v)))*1.08||1, y=v=>T+(H-T-Bt)*(1-v/mx);
+  const mx=Math.max(0,...full.filter(v=>v!=null&&isFinite(v)))*1.08||1, y=v=>T+(H-T-Bt)*(1-v/mx);
   let s=`<svg width="${W}" height="${H}"><line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="#2a303c"/>`;
-  ps.forEach((p,i)=>{const cx=L+i*cw+cw/2, a=act[i], f=full[i]; if(a==null||!isFinite(a)) return;
+  ps.forEach((p,i)=>{const cx=L+i*cw+cw/2, a=act[i], f=full[i]; if(a==null||!isFinite(a)){ if(!ex||ex.key!=="nse") return;
+      s+=`<text x="${cx}" y="${y(0)-7}" text-anchor="middle" style="font-size:11.5px">–</text><text x="${cx}" y="${H-28}" text-anchor="middle" style="font-size:11px">${p.lab}</text>`; return}
     if(f>a*1.0005) s+=`<rect x="${cx-bw/2}" y="${y(f)}" width="${bw}" height="${y(a)-y(f)}" fill="#c9ced8" rx="2"/>`;
-    s+=`<rect x="${cx-bw/2}" y="${y(a)}" width="${bw}" height="${y(0)-y(a)}" fill="${col||(ex?`var(--${ex.key})`:"var(--bse)")}" rx="2"/>`;
+    s+=`<rect x="${cx-bw/2}" y="${y(a)}" width="${bw}" height="${y(0)-y(a)}" fill="${col||(ex?`var(--${ex.key})`:"var(--bse)")}"${ex&&fig(ex,p).rep?' fill-opacity=".5"':""} rx="2"/>`;
     s+=`<text x="${cx}" y="${y(f)-7}" text-anchor="middle" style="fill:#fff;font-weight:600;font-size:11.5px">${fmt(f)}</text>`;
     s+=`<text x="${cx}" y="${H-28}" text-anchor="middle" style="font-size:11px">${p.lab}</text>`;
     s+=`<foreignObject x="${cx-cw/2}" y="${H-22}" width="${cw}" height="20"><div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center;white-space:nowrap;font-size:${cw<62?10:11}px;color:var(--mute)">${cw<62?(under(p,i,full)||"").replace(/[▲▼] /,""):under(p,i,full)||""}</div></foreignObject>`;
