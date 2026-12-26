@@ -31,6 +31,9 @@ Run it by hand: **Actions → Daily update → Run workflow** (optionally with a
 - `data/nse_mf_reported.csv`: not used. NSE MF is subscription orders x the rate in `config/rates.json`
 - `config/rates.json`: FY27 rates (NSE per crore per side; BSE cash buckets, options per crore of premium)
 - `scripts/build_site.py`: builds `site/public/index.html` (and `preview.html`, the same page) from `site/template.html`, and `classic.html` (the previous layout) from `site/template_classic.html`
+- `scripts/fetch_bse_files.py`: adds missing BSE days from the daily files on www.bseindia.com, for when no PC browser is
+  available. Those files have no StAR MF orders, so `mf_orders` stays blank (and BSE MF revenue nil) for these days until
+  the PC run reads them again
 - `pc/`: the PC job (`daily_pc.py`, scheduled by `setup_task.ps1`) and the Excel rebuild scripts it runs
 
 Build locally: `python scripts/build_site.py`, then open `site/public/index.html`.
