@@ -155,6 +155,9 @@ const MOPT=toDay(D.mcx_rates.opt_start), MFIRST=EX.mcx.days[0];
 /* MCX revenue by commodity family (Rahul's grouping; the families add up to MCX's total) */
 const FAMS=D.mcx_families, FCOL=["#e76624","#e2b740","#aeb6c4","#4784E1","#a1887f"];
 const MF=makeEx("mcxf","MCX",D.mcx,D.mcx_asof,FAMS.map((n,k)=>({n,i:8+k})),[3,4,5,6,7],r=>r[4]>0);
+/* contracts traded (futures + options) of MCX's main commodities */
+const CONS=D.mcx_contracts, MCC=makeEx("mcxc","MCX",D.mcx,D.mcx_asof,CONS.map((n,k)=>({n,i:8+FAMS.length+k})),[3,4,5,6,7],r=>r[4]>0);
+const lakh1=v=>isFinite(v)?(v/1e5).toLocaleString("en-IN",{minimumFractionDigits:1,maximumFractionDigits:1})+" L":"–";
 function span(ex,a,b){
   const A=Math.max(a,FIRST), B=Math.min(b,ex.ASOF), o={seg:ex.segs.map(()=>0),act:[0,0,0,0,0],tot:0,days:0};
   if(A>B) return o;
@@ -359,7 +362,13 @@ function sections(sel,n,b,no,bo){
     sec(mk?"MCX options":"Options","Premium as a % of notional, and the premium traded each day. MCX options data starts on 2 Sep 2024.",
       `<div class="tiles">${tile("Premium % of notional",fp(prem(x),3),pre(1)?"no options data a year earlier":"was "+fp(prem(o),3)+" a year ago",1)}${tile("Premium ADTO","₹"+f0(ad(x,3))+" cr",myo(ad(x,3),ad(o,3)))}
         ${tile("Notional ADTO","₹"+f2(ad(x,2)/1e5)+" L cr",myo(ad(x,2),ad(o,2)))}${tile("Revenue per ₹ cr of premium","₹"+f0(x.seg[0]*1e7/x.act[3]),"both sides")}</div>`+
-      pair([["Premium as % of notional",ex,prem,v=>v.toFixed(3)+"%",(p,i,vals)=>i&&vals[i-1]?upp(vals[i]-vals[i-1]):""],["Premium ADTO, ₹ cr",ex,z=>ad(z,3),f0,mgrow()]],lg(0,"Change under each bar is against the bar before it","var(--mcx)")));
+      pair([["Premium as % of notional",ex,prem,v=>v.toFixed(3)+"%",(p,i,vals)=>i&&vals[i-1]?upp(vals[i]-vals[i-1]):""],["Premium ADTO, ₹ cr",ex,z=>ad(z,3),f0,mgrow()],["Notional ADTO, ₹ L cr",ex,z=>ad(z,2)/1e5,f2,mgrow()]],lg(0,"Change under each bar is against the bar before it","var(--mcx)")));
+    { const cx=ps.reduce((a,p)=>add(a,fig(MCC,p)),{seg:CONS.map(()=>0),act:[0,0,0,0,0],tot:0,days:0}), co=ps.reduce((a,p)=>add(a,fig(MCC,p,1)),{seg:CONS.map(()=>0),act:[0,0,0,0,0],tot:0,days:0});
+      const conLater="c"+later.length; later.push([conLater,CONS.map((nm,k)=>[nm,MCC,z=>z.seg[k],lakh1,mgrow(MFIRST),0,"var(--mcx)"])]);
+      sec(mk?"MCX contracts traded":"Contracts traded",`Contracts traded (futures + options, lakh) in the main commodities, the seven that bring in most of MCX's revenue. ${ps.some(p=>p.a<MFIRST)?"MCX data starts on 2 Jan 2023, so FY23 is Jan–Mar only.":""}`,
+        `<div class="tiles">${tile("Contracts, these seven",lakh1(cx.tot),fyo(cx.tot,co.tot),1)}${tile("Contracts a day",lakh1(cx.tot/cx.days),fyo(cx.tot/cx.days,co.tot/co.days))}
+          ${tile("Most traded",CONS[cx.seg.indexOf(Math.max(...cx.seg))]||"–",lakh1(Math.max(...cx.seg)))}${tile("Trading days",f0(cx.days),"")}</div>`+
+        `<div class="pnl"><div class="lgd"><em>Contracts traded in each period, lakh. Growth under each bar is against the bar before it</em></div><div class="fam">${CONS.map((nm,k)=>`<div><h3>${nm}</h3><div class="cv" id="${conLater}_${k}"></div></div>`).join("")}</div></div>`); }
     sec(mk?"MCX futures":"Futures","Average daily commodity and index futures turnover (FUTCOM + FUTIDX).",
       `<div class="tiles">${tile("Futures ADTO","₹"+f0(ad(x,1))+" cr",fyo(ad(x,1),ad(o,1)),1)}${tile("Futures revenue","₹"+f0(x.seg[1])+" cr",fyo(x.seg[1],o.seg[1]))}
         ${tile("Futures ADTO a year ago","₹"+f0(ad(o,1))+" cr","same periods")}${tile("Trading days",f0(x.days),"")}</div>`+

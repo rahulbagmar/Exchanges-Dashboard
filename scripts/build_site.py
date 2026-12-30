@@ -142,14 +142,20 @@ MCX_FAMILIES = [("Crude", ["CRUDEOIL", "CRUDEOILM"]), ("Gold", ["GOLD", "GOLDGUI
                 ("Silver", ["SILVER", "SILVERM", "SILVERMIC"]), ("Natural gas", ["NATGASMINI", "NATURALGAS"]),
                 ("Base metals & others", [])]
 MCX_FAM = {c: i for i, (_, cs) in enumerate(MCX_FAMILIES) for c in cs}
+# contracts traded (futures + options) for the main commodities on the MCX screen (Rahul's list, 30 Dec 2026)
+MCX_CONTRACTS = [("Crude oil", "CRUDEOIL"), ("Crude oil mini", "CRUDEOILM"), ("Gold", "GOLD"), ("Gold mini", "GOLDM"),
+                 ("Silver", "SILVER"), ("Silver mini", "SILVERM"), ("Natural gas", "NATURALGAS")]
+MCX_CON = {c: i for i, (_, c) in enumerate(MCX_CONTRACTS)}
 
 
 def mcx(rates):
     m = rates["mcx"]
     rf, ro = m["fut"] * m["sides"] / 1e7, m["opt"] * m["sides"] / 1e7    # Rs cr of revenue per Rs cr traded
     nf = len(MCX_FAMILIES)
-    # futures turnover, options notional, options premium (Rs cr), lots, then revenue by family (Rs cr)
-    D = defaultdict(lambda: [0.0] * (4 + nf))
+    nc = len(MCX_CONTRACTS)
+    # futures turnover, options notional, options premium (Rs cr), lots, revenue by family (Rs cr), then contracts of
+    # the main commodities (futures + options)
+    D = defaultdict(lambda: [0.0] * (4 + nf + nc))
     for r in rows("mcx_detail.csv"):
         x, ins = D[r["date"]], r["instrument"]
         fam = 4 + MCX_FAM.get(r["commodity"], nf - 1)
@@ -161,13 +167,15 @@ def mcx(rates):
             x[2] += f(r["premium_lakhs"]) / 100
             x[fam] += f(r["premium_lakhs"]) / 100 * ro
         x[3] += f(r["contracts"])
+        if r["commodity"] in MCX_CON and ins in ("FUTCOM", "OPTFUT"):
+            x[4 + nf + MCX_CON[r["commodity"]]] += f(r["contracts"])
     out = {}
-    for d, (fut, optn, prem, lots, *fams) in D.items():
+    for d, (fut, optn, prem, lots, *rest) in D.items():
         if not lots:
             continue
         # columns as for BSE's activity: options rev, futures rev, (no cash), futures, options notional, premium, (no MF),
-        # then revenue by commodity family (MCX_FAMILIES order)
-        out[dt.date.fromisoformat(d)] = [prem * ro, fut * rf, 0.0, fut, optn, prem, 0.0] + fams
+        # then revenue by commodity family (MCX_FAMILIES order), then contracts (MCX_CONTRACTS order)
+        out[dt.date.fromisoformat(d)] = [prem * ro, fut * rf, 0.0, fut, optn, prem, 0.0] + rest
     return out, max(out)
 
 
@@ -184,7 +192,7 @@ def main():
             "nse_asof": n_last.isoformat(), "bse_asof": b_last.isoformat(),
             "nse": pack(n), "bse": pack(b), "mcx": pack(m), "mcx_asof": m_last.isoformat(),
             "mcx_rates": {k: rates["mcx"][k] for k in ["fut", "opt", "sides", "opt_start"]},
-            "mcx_families": [n for n, _ in MCX_FAMILIES],
+            "mcx_families": [n for n, _ in MCX_FAMILIES], "mcx_contracts": [n for n, _ in MCX_CONTRACTS],
             "nse_rates27": {k: rates["nse"][k] for k in ["cash", "fut", "opt", "ixf", "ixo", "curf", "curo", "comf", "como", "mf"]},
             "bse_rates": brates, "built": dt.datetime.now(IST).strftime("%d %b %Y %H:%M IST")}
     blob = json.dumps(data, separators=(",", ":"))
@@ -208,7 +216,7 @@ def main():
     print("check NSE", " | ".join(f"FY{y % 100} {fy(n, 7, dt.date(y - 1, 4, 1), dt.date(y, 3, 31)):.2f}" for y in range(2022, 2027)))
     print("check BSE", " | ".join(f"FY{y % 100} {fy(b, 3, dt.date(y - 1, 4, 1), dt.date(y, 3, 31)):.2f}" for y in range(2019, 2027)))
     print("check MCX FY27 to date Rs cr", round(fy(m, 2, FY27, m_last), 2), "| MCX FY26", round(fy(m, 2, dt.date(2025, 4, 1), dt.date(2026, 3, 31)), 2))
-    gap = max(abs(sum(v[:2]) - sum(v[7:])) for v in m.values())
+    gap = max(abs(sum(v[:2]) - sum(v[7:7 + len(MCX_FAMILIES)])) for v in m.values())
     if gap > 1e-6:
         print(f"!! MCX families do not add up to the MCX total (largest daily gap Rs {gap:.6f} cr)")
     print(f"Dashboard built: NSE to {n_last}, BSE to {b_last}, MCX to {m_last} ({len(html)//1024} KB)")
