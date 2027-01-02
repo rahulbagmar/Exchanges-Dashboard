@@ -93,20 +93,33 @@ def nse(a, b):
             if d.get("type") != "daily": continue
             row(iso(d["date"])).update(com_fut=d.get("FUT_COM_TOT_TRADED_VAL") or 0, com_optnot=d.get("OPT_COM_TOT_TRADED_VAL") or 0,
                                        com_optprem=d.get("OPT_COM_PREM") or 0)
-        first = max(a, dt.date(y, m, 1))
-        last = min(b, (dt.date(y + (m == 12), m % 12 + 1, 1) - dt.timedelta(days=1)))
-        for d in data(get(s, f"{api}/mfssTradeStatisticsData?from={first:%d-%m-%Y}&to={last:%d-%m-%Y}")):
-            row(iso(d["MF_DATE"])).update(sub_orders=d.get("MF_NOS_OF_SUB_ORDER"), sub_amt=d.get("MF_TOT_SUB_AMT"),
-                                          red_orders=d.get("MF_NOS_OF_RED_ORDER"), red_amt=d.get("MF_TOT_RED_AMT"),
-                                          tot_orders=d.get("MF_TOT_ORDER"))
         print(f"  NSE {mon} {y}: ok")
     days = [D[k] for k in sorted(D) if a.isoformat() <= k <= b.isoformat()]
     eq = [r for r in days if r.get("iop") is not None and r.get("cash") is not None]
     com = [{"date": r["date"], "fut": r["com_fut"], "opt_notional": r["com_optnot"], "opt_prem": r["com_optprem"]} for r in days if "com_fut" in r]
-    mf = [r for r in days if r.get("sub_orders") is not None]
-    for name, part in [("nse_eq.csv", eq), ("nse_com.csv", com), ("nse_mf.csv", mf)]:
+    for name, part in [("nse_eq.csv", eq), ("nse_com.csv", com)]:
         if part:
             merge(name, part)
+    # Mutual fund figures come from a separate NSE page. If it is down, the days above are still saved,
+    # and the next run starts again from the last mutual fund day held, so nothing is skipped.
+    with open(os.path.join(DATA, "nse_mf.csv"), encoding="utf-8") as fh:
+        held = dt.date.fromisoformat(max(r["date"] for r in csv.DictReader(fh)))
+    a = min(a, held)
+    mf = {}
+    try:
+        for y, m in months(a, b):
+            first = max(a, dt.date(y, m, 1))
+            last = min(b, (dt.date(y + (m == 12), m % 12 + 1, 1) - dt.timedelta(days=1)))
+            for d in data(get(s, f"{api}/mfssTradeStatisticsData?from={first:%d-%m-%Y}&to={last:%d-%m-%Y}")):
+                k = iso(d["MF_DATE"])
+                if d.get("MF_NOS_OF_SUB_ORDER") is not None and a.isoformat() <= k <= b.isoformat():
+                    mf[k] = {"date": k, "sub_orders": d.get("MF_NOS_OF_SUB_ORDER"), "sub_amt": d.get("MF_TOT_SUB_AMT"),
+                             "red_orders": d.get("MF_NOS_OF_RED_ORDER"), "red_amt": d.get("MF_TOT_RED_AMT"),
+                             "tot_orders": d.get("MF_TOT_ORDER")}
+    except Exception as e:                           # noqa: BLE001 - keep the other NSE figures
+        print(f"!! NSE mutual fund fetch failed, keeping existing mutual fund data: {e}")
+    if mf:
+        merge("nse_mf.csv", [mf[k] for k in sorted(mf)])
 
 
 def bse(a, b):
